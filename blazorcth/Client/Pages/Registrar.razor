@@ -1,0 +1,121 @@
+﻿@page "/registrar"
+@using BlazorCTH.Shared.DTOS
+@using BlazorCTH.Client.Services
+@inject IAuthService AuthService
+@inject NavigationManager navegar
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="mt-8">
+    <MudPaper Elevation="3" Class="pa-6">
+        <MudText Typo="Typo.h4" Align="Align.Center" Class="mb-4">Registrar Usuario</MudText>
+
+        @if (!string.IsNullOrEmpty(mensajeError))
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-4">@mensajeError</MudAlert>
+        }
+
+        @if (!string.IsNullOrEmpty(mensajeExito))
+        {
+            <MudAlert Severity="Severity.Success" Class="mb-4">@mensajeExito</MudAlert>
+        }
+
+        <EditForm Model="@registroDTO" OnValidSubmit="HandleRegistro">
+            <DataAnnotationsValidator />
+
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="registroDTO.NombreUsuario"
+                                  Label="Nombre de Usuario"
+                                  Variant="Variant.Outlined"
+                                  For="@(() => registroDTO.NombreUsuario)" />
+                </MudItem>
+
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="registroDTO.Email"
+                                  Label="Email"
+                                  Variant="Variant.Outlined"
+                                  For="@(() => registroDTO.Email)" />
+                </MudItem>
+
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="registroDTO.Password"
+                                  Label="Contraseña"
+                                  Variant="Variant.Outlined"
+                                  InputType="InputType.Password"
+                                  For="@(() => registroDTO.Password)" />
+                </MudItem>
+
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="registroDTO.ConfirmarPassword"
+                                  Label="Confirmar Contraseña"
+                                  Variant="Variant.Outlined"
+                                  InputType="InputType.Password"
+                                  For="@(() => registroDTO.ConfirmarPassword)" />
+                </MudItem>
+
+                <MudItem xs="12">
+                    <MudSelect @bind-Value="registroDTO.Rol"
+                               Label="Rol"
+                               Variant="Variant.Outlined"
+                               For="@(() => registroDTO.Rol)">
+                        <MudSelectItem Value="@("Cliente")">Cliente</MudSelectItem>
+                        <MudSelectItem Value="@("Empleado")">Empleado</MudSelectItem>
+                        <MudSelectItem Value="@("Admin")">Administrador</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+
+                <MudItem xs="12">
+                    <MudButton ButtonType="ButtonType.Submit"
+                               Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               FullWidth="true"
+                               Disabled="@cargando">
+                        @if (cargando)
+                        {
+                            <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+                        }
+                        else
+                        {
+                            <span>Registrar</span>
+                        }
+                    </MudButton>
+                </MudItem>
+            </MudGrid>
+        </EditForm>
+
+        <MudDivider Class="my-4" />
+
+        <MudText Align="Align.Center">
+            ¿Ya tienes cuenta?
+            <MudLink Href="/login" Color="Color.Primary">Inicia sesión aquí</MudLink>
+        </MudText>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private RegistrarUsuario_DTO registroDTO = new RegistrarUsuario_DTO();
+    private string mensajeError = "";
+    private string mensajeExito = "";
+    private bool cargando = false;
+
+    private async Task HandleRegistro()
+    {
+        cargando = true;
+        mensajeError = "";
+        mensajeExito = "";
+
+        var resultado = await AuthService.Registrar(registroDTO);
+
+        if (resultado.Success)
+        {
+            mensajeExito = resultado.Message;
+            await Task.Delay(2000);
+            navegar.NavigateTo("/libros");
+        }
+        else
+        {
+            mensajeError = resultado.Message;
+        }
+
+        cargando = false;
+    }
+}

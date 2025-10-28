@@ -1,0 +1,134 @@
+﻿@page "/usuarios"
+@using BlazorCTH.Shared.DTOS
+@using BlazorCTH.Client.Services
+@inject HttpClient Http
+@inject IAuthService AuthService
+@inject NavigationManager navegar
+
+<MudText Typo="Typo.h4" Class="mb-4">Gestión de Usuarios</MudText>
+
+@if (!AuthService.EsEmpleado())
+{
+    <MudAlert Severity="Severity.Warning">
+        No tienes permisos para acceder a esta página.
+    </MudAlert>
+    return;
+}
+
+@if (cargando)
+{
+    <MudProgressCircular Indeterminate="true" />
+}
+else
+{
+    <MudTable Items="@usuarios" Hover="true" Breakpoint="Breakpoint.Sm" Dense="true">
+        <HeaderContent>
+            <MudTh>ID</MudTh>
+            <MudTh>Usuario</MudTh>
+            <MudTh>Email</MudTh>
+            <MudTh>Rol</MudTh>
+            <MudTh>Fecha Creación</MudTh>
+            <MudTh>Estado</MudTh>
+            @if (AuthService.EsAdmin())
+            {
+                <MudTh>Acciones</MudTh>
+            }
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="ID">@context.Id</MudTd>
+            <MudTd DataLabel="Usuario">@context.NombreUsuario</MudTd>
+            <MudTd DataLabel="Email">@context.Email</MudTd>
+            <MudTd DataLabel="Rol">
+                <MudChip T="string" Color="GetColorPorRol(context.Rol)" Size="Size.Small">
+                    @context.Rol
+                </MudChip>
+            </MudTd>
+            <MudTd DataLabel="Fecha">@context.FechaCreacion.ToShortDateString()</MudTd>
+            <MudTd DataLabel="Estado">
+                @if (context.Activo)
+                {
+                    <MudChip T="string" Color="Color.Success" Size="Size.Small">Activo</MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Color="Color.Error" Size="Size.Small">Inactivo</MudChip>
+                }
+            </MudTd>
+            @if (AuthService.EsAdmin())
+            {
+                <MudTd DataLabel="Acciones">
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" 
+                                   Color="Color.Error" 
+                                   Size="Size.Small"
+                                   OnClick="@(() => EliminarUsuario(context.Id))" />
+                </MudTd>
+            }
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    private List<Usuario_DTO> usuarios = new List<Usuario_DTO>();
+    private bool cargando = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthService.EsEmpleado())
+        {
+            navegar.NavigateTo("/libros");
+            return;
+        }
+
+        await CargarUsuarios();
+    }
+
+    private async Task CargarUsuarios()
+    {
+        try
+        {
+            cargando = true;
+            usuarios = await Http.GetFromJsonAsync<List<Usuario_DTO>>("api/usuario/GetUsuarios");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al cargar usuarios: {ex.Message}");
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task EliminarUsuario(int id)
+    {
+        if (!AuthService.EsAdmin())
+        {
+            return;
+        }
+
+        try
+        {
+            var response = await Http.DeleteAsync($"api/usuario/Borrar/{id}");
+            if (response.IsSuccessStatusCode)
+            {
+                usuarios.RemoveAll(u => u.Id == id);
+                StateHasChanged();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al eliminar usuario: {ex.Message}");
+        }
+    }
+
+    private Color GetColorPorRol(string rol)
+    {
+        return rol switch
+        {
+            "Admin" => Color.Error,
+            "Empleado" => Color.Warning,
+            "Cliente" => Color.Info,
+            _ => Color.Default
+        };
+    }
+}

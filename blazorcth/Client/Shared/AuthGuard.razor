@@ -1,0 +1,54 @@
+﻿@using BlazorCTH.Client.Services
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+
+@if (MostrarContenido)
+{
+    @ChildContent
+}
+else
+{
+    <MudAlert Severity="Severity.Warning" Class="my-4">
+        <MudText>No tienes permisos para acceder a esta sección.</MudText>
+        <MudButton Variant="Variant.Text" Color="Color.Primary" Href="/login" Class="mt-2">
+            Iniciar Sesión
+        </MudButton>
+    </MudAlert>
+}
+
+@code {
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+
+    [Parameter]
+    public string RolRequerido { get; set; }
+
+    [Parameter]
+    public bool RequiereAutenticacion { get; set; } = true;
+
+    private bool MostrarContenido => VerificarAcceso();
+
+    protected override void OnInitialized()
+    {
+        AuthService.OnCambioAutenticacion += StateHasChanged;
+    }
+
+    private bool VerificarAcceso()
+    {
+        if (!RequiereAutenticacion)
+            return true;
+
+        if (!AuthService.EstaAutenticado)
+            return false;
+
+        if (string.IsNullOrEmpty(RolRequerido))
+            return true;
+
+        return AuthService.TieneRol(RolRequerido) || AuthService.EsAdmin();
+    }
+
+    public void Dispose()
+    {
+        AuthService.OnCambioAutenticacion -= StateHasChanged;
+    }
+}

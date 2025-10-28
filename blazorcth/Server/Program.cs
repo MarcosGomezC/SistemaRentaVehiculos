@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using server.DAL;
+using server.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<Contexto>(opt =>
@@ -8,6 +9,19 @@ builder.Services.AddDbContext<Contexto>(opt =>
     opt.UseSqlServer(builder.Configuration.GetConnectionString("default"))
     ;
 
+});
+// Registrar el servicio de hash de contraseñas
+builder.Services.AddScoped<IPasswordHashService, PasswordHashService>();
+
+// Configurar CORS si es necesario
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", builder =>
+    {
+        builder.AllowAnyOrigin()
+               .AllowAnyMethod()
+               .AllowAnyHeader();
+    });
 });
 // Add services to the container.
 

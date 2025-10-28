@@ -71,3 +71,12 @@ C:\Users\CTH TECHNOLOGY\source\repos\blazorcth\BlazorCTH\Client\obj\Debug\net7.0
 C:\Users\CTH TECHNOLOGY\source\repos\blazorcth\BlazorCTH\Client\obj\Debug\net7.0\staticwebassets.build.json
 C:\Users\CTH TECHNOLOGY\source\repos\blazorcth\BlazorCTH\Client\obj\Debug\net7.0\staticwebassets.build.json
 C:\Users\CTH TECHNOLOGY\source\repos\blazorcth\BlazorCTH\Client\obj\Debug\net7.0\staticwebassets.build.json
+C:\Users\CTH TECHNOLOGY\Desktop\PracticaBLAZOR\BlazorcthP\BlazorCTH\Client\obj\Debug\net7.0\staticwebassets.build.json
+C:\Users\CTH TECHNOLOGY\Desktop\PracticaBLAZOR\BlazorcthP\BlazorCTH\Client\obj\Debug\net7.0\staticwebassets.build.json
+C:\Users\CTH TECHNOLOGY\Desktop\PracticaBLAZOR\BlazorcthP\BlazorCTH\Client\obj\Debug\net7.0\staticwebassets.build.json
+C:\Users\CTH TECHNOLOGY\Desktop\PracticaBLAZOR\BlazorcthP\BlazorCTH\Client\obj\Debug\net7.0\staticwebassets.build.json
+C:\Users\CTH TECHNOLOGY\Desktop\PracticaBLAZOR\BlazorcthP\BlazorCTH\Client\obj\Debug\net7.0\staticwebassets.build.json
+C:\Users\CTH TECHNOLOGY\Desktop\PracticaBLAZOR\BlazorcthP\BlazorCTH\Client\obj\Debug\net7.0\staticwebassets.build.json
+C:\Users\CTH TECHNOLOGY\Desktop\PracticaBLAZOR\BlazorcthP\BlazorCTH\Client\obj\Debug\net7.0\staticwebassets.build.json
+C:\Users\CTH TECHNOLOGY\Desktop\PracticaBLAZOR\BlazorcthP\BlazorCTH\Client\obj\Debug\net7.0\staticwebassets.build.json
+C:\Users\CTH TECHNOLOGY\Desktop\PracticaBLAZOR\BlazorcthP\BlazorCTH\Client\obj\Debug\net7.0\staticwebassets.build.json

@@ -1,7 +1,7 @@
 {
   "entryAssembly": "BlazorCTH.Client",
   "resources": {
-    "hash": "sha256-mSvaRrRa7tNybD9K75JBLtn++6koW0PzQADYcIrJx+8=",
+    "hash": "sha256-ZMDi5tbgFCzvKqXrF027JK0b9dkS4c4BHX914d2nR0I=",
     "runtime": {
       "dotnet.js": "sha256-eaJTmow4t8eE7FZMZR5Ja41JMOefGCbIYDTdpclGsac=",
       "dotnet.timezones.blat": "sha256-gbATD5HDsHYtW8vdPYh9iSBY4O5CjvMeCSF5xXWF1xo=",
@@ -15,12 +15,12 @@
       "Azure.Core.dll": "sha256-mV+r6h4Q5bYNZWmGqnlVh8j+RvQCuCLcaJBse6KNzZQ=",
       "Azure.Identity.dll": "sha256-3I+KiqSx+vChzrz8oSO5j2hbj7gSL1YGcIsSOkurkYI=",
       "Humanizer.dll": "sha256-1oUwdVR9fjA+/WA1TZEaL/GO26WCzaL6WdkaLl3Pnpg=",
-      "Microsoft.AspNetCore.Authorization.dll": "sha256-q9AUr6YREj9/X4+WRaZRjc702tbEa/rrr8g22evSgR8=",
-      "Microsoft.AspNetCore.Components.dll": "sha256-5zBQKhoDwzKg4A1REu0LG6g4rUkGM9DcTHfpj7OGJsM=",
-      "Microsoft.AspNetCore.Components.Forms.dll": "sha256-PQEfLjFr6mwq92V4yJorBRlMkdICr9h8FvNqKGAn6cs=",
-      "Microsoft.AspNetCore.Components.Web.dll": "sha256-5Z2kPLLeS3eLT//kPG98b/hXiTh5ZFcpnK9x8Bkatsc=",
+      "Microsoft.AspNetCore.Authorization.dll": "sha256-inb7VSJ8MbisrKkE6xM0zuYupL2VrGJebY/RYSfefaQ=",
+      "Microsoft.AspNetCore.Components.dll": "sha256-ScTTRq19ZjJQojkZfjSU4bgMM9JF/sX+n9bfusNfbCY=",
+      "Microsoft.AspNetCore.Components.Forms.dll": "sha256-7psgFLvDwizdMsElAo+bjqThhWn7rk43Uahh86MHIEs=",
+      "Microsoft.AspNetCore.Components.Web.dll": "sha256-hwkWCaPPk19H8lCUF9Um4Jif6jI6u7k3vDarg1HGsE8=",
       "Microsoft.AspNetCore.Components.WebAssembly.dll": "sha256-rQQ9IVvdqbty1BSWuhODtFyY/9DVVn5kwKtMflnML5g=",
-      "Microsoft.AspNetCore.Metadata.dll": "sha256-Ab8+20scN9+XL1vhvR5cx/NX8cPdFIye5SW45NK6tm0=",
+      "Microsoft.AspNetCore.Metadata.dll": "sha256-39jRMiE9R8zt3/hxcXhm8VIhHBNviDPyye7v4iydqA4=",
       "Microsoft.Bcl.AsyncInterfaces.dll": "sha256-EcDo/GQZkQrOT1Xd0jMPE3NwT5lsMq5DNsPxHVidLDQ=",
       "Microsoft.Data.SqlClient.dll": "sha256-PGg6gVwXx1Y63UlgP63wJyiehXdRScm2RIyuoMMkUYE=",
       "Microsoft.EntityFrameworkCore.dll": "sha256-2bye6kmJdKdsaD5VUxKxEhQJjzaC62yw3BYWUvNZB6o=",
@@ -41,6 +41,8 @@
       "Microsoft.Extensions.FileProviders.Abstractions.dll": "sha256-Zt6OY6gg/1Tzt9oFOQBkezPvUVkFK4dyM6Pfk+MTUvg=",
       "Microsoft.Extensions.FileProviders.Physical.dll": "sha256-9xkIbIienaRj9Td2MyWYzL9JmVx6CKbGCPrvJ1Pxfn8=",
       "Microsoft.Extensions.FileSystemGlobbing.dll": "sha256-Gm0yiS5fySh2nZXdCRKZIbASK8sSukwjogLc+a9EBZY=",
+      "Microsoft.Extensions.Localization.dll": "sha256-qc/LSJ6pJmKeas7hgPFBpERsOdzTSQmBAH8y6y2NS/s=",
+      "Microsoft.Extensions.Localization.Abstractions.dll": "sha256-GznwZQ2HXZfvWmqI1oK54yJhGyMdIWwTzxp2U2oQJQQ=",
       "Microsoft.Extensions.Logging.dll": "sha256-WMsuY8rhtg+vvssGFSR7ZLKhqYPAzOi538IXMoiJ6bI=",
       "Microsoft.Extensions.Logging.Abstractions.dll": "sha256-7mzUlhcvGxpAVO4h/Tka7P/8IXF9ZsHkGt0fp5aufkU=",
       "Microsoft.Extensions.Options.dll": "sha256-gcHJrSv1wTqvF9SyWTEKcbiShn4mkgfnm9+tRQr4OqY=",
@@ -53,11 +55,12 @@
       "Microsoft.IdentityModel.Protocols.dll": "sha256-F7e5e7/aNWS6z35YitdWLFiBXkKvbciqcCpRMZMqQyI=",
       "Microsoft.IdentityModel.Protocols.OpenIdConnect.dll": "sha256-z6nCPvCIOhdCXMg5R5ytYAAxj4EJaTLWVWKHdng9k18=",
       "Microsoft.IdentityModel.Tokens.dll": "sha256-J4gVhNu81SaFGD7bDdUjBooAZOZYZ17Rqgmuwd8zLFI=",
-      "Microsoft.JSInterop.dll": "sha256-hqlIaqQ4gtUWzyJ8EZrLluzDjn7Is96W4jGmrqo2zuQ=",
+      "Microsoft.JSInterop.dll": "sha256-SYwgRHWmHVxYVoOX6AxFFFQMh6sXqrcw1Wie3yYufB8=",
       "Microsoft.JSInterop.WebAssembly.dll": "sha256-EZQhbpEJjf0rGpPFpJek1umJ2lC1RRAYewbxTp/nyek=",
       "Microsoft.SqlServer.Server.dll": "sha256-qdyhtCvIdflmt4ssCIDmK4OPDtZWcWbX8fB65LduxL8=",
       "Microsoft.Win32.SystemEvents.dll": "sha256-QV6B1p/dQJO7qHvPN0JZr5UKKFp+s9zZSnViNcpgVN8=",
       "Mono.TextTemplating.dll": "sha256-57img5VLX+wAnl9OVpb+sxtMXVadVaRjPPWtsObQbOw=",
+      "MudBlazor.dll": "sha256-u2j0pOhgepJyffJ+Qp13yhRRKH1o4jKrp98xNmclanY=",
       "System.CodeDom.dll": "sha256-Wux4xpM0/BzRySb0qchXJg3S4D/xc56W3vHWgpa4a4s=",
       "System.Configuration.ConfigurationManager.dll": "sha256-+f64HaAirEWLvWch3/6+N1Zdy9ME/tYHmtCceoLR/GA=",
       "System.Drawing.Common.dll": "sha256-7uPT5rut3tQSDW1wIYatIZCwr80dn7EjO3JUFel1bS0=",
@@ -236,12 +239,12 @@
       "mscorlib.dll": "sha256-HYyp9hO+GKFyupcEiY1PxtBBXbHzefsO3Q8RiQTaNCA=",
       "netstandard.dll": "sha256-N5CcC3sLzGBesbmeJAp5bwxABN9u7SwkIO5qfFjzoik=",
       "System.Private.CoreLib.dll": "sha256-bJS1DJmhjP7PvegYG+Z8O9EDtRY78HKinA3LUMVLlSQ=",
-      "BlazorCTH.Shared.dll": "sha256-x5LB5N7UuIKpeyhQRNYZ0YFBKAoO/zjEUghgxXw7WWI=",
-      "BlazorCTH.Client.dll": "sha256-GSdXt1BzHFDbrnF2LyRDki+JTrqHmA8mCBgwDwIDI4k="
+      "BlazorCTH.Shared.dll": "sha256-ANQblFV/G1PtSeIbBsBjrmb0jCMYv0bHQmcld11V8u0=",
+      "BlazorCTH.Client.dll": "sha256-SCbeDxQM9Wqww49V0fo3AtnoISb4rGjzRT7uTv8Tw9s="
     },
     "pdb": {
-      "BlazorCTH.Shared.pdb": "sha256-kr6JltqsxrOwUA11iF/qIRsxG1AztTkhqcciRVt+oWQ=",
-      "BlazorCTH.Client.pdb": "sha256-jzM7WqnmOKTIJrM7UEq1aEVt8p2WO/mpV84XISAvftg="
+      "BlazorCTH.Shared.pdb": "sha256-4d4nPANDetkCpR+agpNrQNVM2USmTXxAyISW00RVHnA=",
+      "BlazorCTH.Client.pdb": "sha256-uxxKqC4FZznVO/kQolZtTDKiODT4I9hQ78lYSS+y5OA="
     },
     "runtimeAssets": {
       "dotnet.wasm": {

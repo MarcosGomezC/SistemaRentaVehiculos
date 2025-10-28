@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "xXQIMGmmi88=",
+  "dgSpecHash": "IOD6GO6satI=",
   "success": true,
-  "projectFilePath": "C:\\Users\\CTH TECHNOLOGY\\source\\repos\\blazorcth\\BlazorCTH\\Shared\\BlazorCTH.Shared.csproj",
+  "projectFilePath": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\BlazorCTH\\Shared\\BlazorCTH.Shared.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\CTH TECHNOLOGY\\.nuget\\packages\\azure.core\\1.24.0\\azure.core.1.24.0.nupkg.sha512",
     "C:\\Users\\CTH TECHNOLOGY\\.nuget\\packages\\azure.identity\\1.6.0\\azure.identity.1.6.0.nupkg.sha512",

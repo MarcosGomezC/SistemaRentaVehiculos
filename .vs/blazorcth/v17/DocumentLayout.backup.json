@@ -1,22 +1,82 @@
 {
   "Version": 1,
-  "WorkspaceRootPath": "C:\\Users\\CTH TECHNOLOGY\\source\\repos\\blazorcth\\",
+  "WorkspaceRootPath": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|c:\\users\\cth technology\\source\\repos\\blazorcth\\blazorcth\\client\\pages\\crearlibro.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
-      "RelativeMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|solutionrelative:blazorcth\\client\\pages\\crearlibro.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+      "AbsoluteMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|c:\\users\\cth technology\\desktop\\practicablazor\\blazorcthp\\blazorcth\\client\\shared\\mainlayout.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|solutionrelative:blazorcth\\client\\shared\\mainlayout.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{E4D9373D-3C35-490F-8273-5685BAF46C77}|BlazorCTH\\Server\\BlazorCTH.Server.csproj|c:\\users\\cth technology\\source\\repos\\blazorcth\\blazorcth\\server\\controllers\\librocontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{E4D9373D-3C35-490F-8273-5685BAF46C77}|BlazorCTH\\Server\\BlazorCTH.Server.csproj|solutionrelative:blazorcth\\server\\controllers\\librocontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|c:\\users\\cth technology\\desktop\\practicablazor\\blazorcthp\\blazorcth\\client\\pages\\usuario.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|solutionrelative:blazorcth\\client\\pages\\usuario.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|c:\\users\\cth technology\\source\\repos\\blazorcth\\blazorcth\\client\\pages\\libro.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "AbsoluteMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|c:\\users\\cth technology\\desktop\\practicablazor\\blazorcthp\\blazorcth\\client\\pages\\registrar.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|solutionrelative:blazorcth\\client\\pages\\registrar.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|c:\\users\\cth technology\\desktop\\practicablazor\\blazorcthp\\blazorcth\\client\\pages\\login.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|solutionrelative:blazorcth\\client\\pages\\login.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|c:\\users\\cth technology\\desktop\\practicablazor\\blazorcthp\\blazorcth\\client\\pages\\listarautores.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|solutionrelative:blazorcth\\client\\pages\\listarautores.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|c:\\users\\cth technology\\desktop\\practicablazor\\blazorcthp\\blazorcth\\client\\pages\\libro.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
       "RelativeMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|solutionrelative:blazorcth\\client\\pages\\libro.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{4C196367-1745-44EC-BA22-29ACFFA30405}|BlazorCTH\\Shared\\BlazorCTH.Shared.csproj|c:\\users\\cth technology\\source\\repos\\blazorcth\\blazorcth\\shared\\dtos\\libro_dto.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{4C196367-1745-44EC-BA22-29ACFFA30405}|BlazorCTH\\Shared\\BlazorCTH.Shared.csproj|solutionrelative:blazorcth\\shared\\dtos\\libro_dto.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|c:\\users\\cth technology\\desktop\\practicablazor\\blazorcthp\\blazorcth\\client\\pages\\descripcionlibro.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|solutionrelative:blazorcth\\client\\pages\\descripcionlibro.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|c:\\users\\cth technology\\desktop\\practicablazor\\blazorcthp\\blazorcth\\client\\pages\\autor.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|solutionrelative:blazorcth\\client\\pages\\autor.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|c:\\users\\cth technology\\desktop\\practicablazor\\blazorcthp\\blazorcth\\client\\shared\\authguard.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|solutionrelative:blazorcth\\client\\shared\\authguard.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{4C196367-1745-44EC-BA22-29ACFFA30405}|BlazorCTH\\Shared\\BlazorCTH.Shared.csproj|c:\\users\\cth technology\\desktop\\practicablazor\\blazorcthp\\blazorcth\\shared\\dtos\\usuario_dto.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{4C196367-1745-44EC-BA22-29ACFFA30405}|BlazorCTH\\Shared\\BlazorCTH.Shared.csproj|solutionrelative:blazorcth\\shared\\dtos\\usuario_dto.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{E4D9373D-3C35-490F-8273-5685BAF46C77}|BlazorCTH\\Server\\BlazorCTH.Server.csproj|c:\\users\\cth technology\\desktop\\practicablazor\\blazorcthp\\blazorcth\\server\\dal\\contexto.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{E4D9373D-3C35-490F-8273-5685BAF46C77}|BlazorCTH\\Server\\BlazorCTH.Server.csproj|solutionrelative:blazorcth\\server\\dal\\contexto.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{E4D9373D-3C35-490F-8273-5685BAF46C77}|BlazorCTH\\Server\\BlazorCTH.Server.csproj|c:\\users\\cth technology\\desktop\\practicablazor\\blazorcthp\\blazorcth\\server\\services\\passwordhashservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{E4D9373D-3C35-490F-8273-5685BAF46C77}|BlazorCTH\\Server\\BlazorCTH.Server.csproj|solutionrelative:blazorcth\\server\\services\\passwordhashservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{E4D9373D-3C35-490F-8273-5685BAF46C77}|BlazorCTH\\Server\\BlazorCTH.Server.csproj|c:\\users\\cth technology\\desktop\\practicablazor\\blazorcthp\\blazorcth\\server\\modelo\\usuario.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{E4D9373D-3C35-490F-8273-5685BAF46C77}|BlazorCTH\\Server\\BlazorCTH.Server.csproj|solutionrelative:blazorcth\\server\\modelo\\usuario.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{E4D9373D-3C35-490F-8273-5685BAF46C77}|BlazorCTH\\Server\\BlazorCTH.Server.csproj|c:\\users\\cth technology\\desktop\\practicablazor\\blazorcthp\\blazorcth\\server\\controllers\\usuariocontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{E4D9373D-3C35-490F-8273-5685BAF46C77}|BlazorCTH\\Server\\BlazorCTH.Server.csproj|solutionrelative:blazorcth\\server\\controllers\\usuariocontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|c:\\users\\cth technology\\desktop\\practicablazor\\blazorcthp\\blazorcth\\client\\services\\authservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|solutionrelative:blazorcth\\client\\services\\authservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|c:\\users\\cth technology\\desktop\\practicablazor\\blazorcthp\\blazorcth\\client\\shared\\navmenu.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|solutionrelative:blazorcth\\client\\shared\\navmenu.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|c:\\users\\cth technology\\desktop\\practicablazor\\blazorcthp\\blazorcth\\client\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{56907922-236F-46F0-B4D3-D4DC991C2639}|BlazorCTH\\Client\\BlazorCTH.Client.csproj|solutionrelative:blazorcth\\client\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{E4D9373D-3C35-490F-8273-5685BAF46C77}|BlazorCTH\\Server\\BlazorCTH.Server.csproj|c:\\users\\cth technology\\desktop\\practicablazor\\blazorcthp\\blazorcth\\server\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{E4D9373D-3C35-490F-8273-5685BAF46C77}|BlazorCTH\\Server\\BlazorCTH.Server.csproj|solutionrelative:blazorcth\\server\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{E4D9373D-3C35-490F-8273-5685BAF46C77}|BlazorCTH\\Server\\BlazorCTH.Server.csproj|c:\\users\\cth technology\\desktop\\practicablazor\\blazorcthp\\blazorcth\\server\\blazorcth.server.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|",
+      "RelativeMoniker": "D:0:0:{E4D9373D-3C35-490F-8273-5685BAF46C77}|BlazorCTH\\Server\\BlazorCTH.Server.csproj|solutionrelative:blazorcth\\server\\blazorcth.server.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|"
     }
   ],
   "DocumentGroupContainers": [
@@ -26,58 +86,257 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 1,
+          "SelectedChildIndex": 11,
           "Children": [
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{34e76e81-ee4a-11d0-ae2e-00a0c90fffc3}"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "DescripcionLibro.razor",
+              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Pages\\DescripcionLibro.razor",
+              "RelativeDocumentMoniker": "blazorcth\\Client\\Pages\\DescripcionLibro.razor",
+              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Pages\\DescripcionLibro.razor",
+              "RelativeToolTip": "blazorcth\\Client\\Pages\\DescripcionLibro.razor",
+              "ViewState": "AgIAACEAAAAAAAAAAAAAACQAAAAKAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2025-10-28T19:48:14.121Z",
+              "EditorCaption": ""
+            },
             {
               "$type": "Document",
               "DocumentIndex": 3,
-              "Title": "Libro_DTO.cs",
-              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\source\\repos\\blazorcth\\blazorcth\\Shared\\DTOS\\Libro_DTO.cs",
-              "RelativeDocumentMoniker": "blazorcth\\Shared\\DTOS\\Libro_DTO.cs",
-              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\source\\repos\\blazorcth\\blazorcth\\Shared\\DTOS\\Libro_DTO.cs",
-              "RelativeToolTip": "blazorcth\\Shared\\DTOS\\Libro_DTO.cs",
-              "ViewState": "AgIAAAYAAAAAAAAAAAAAAAoAAAAjAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-10-20T13:46:53.749Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "CrearLibro.razor",
-              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\source\\repos\\blazorcth\\blazorcth\\Client\\Pages\\CrearLibro.razor",
-              "RelativeDocumentMoniker": "blazorcth\\Client\\Pages\\CrearLibro.razor",
-              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\source\\repos\\blazorcth\\blazorcth\\Client\\Pages\\CrearLibro.razor*",
-              "RelativeToolTip": "blazorcth\\Client\\Pages\\CrearLibro.razor*",
-              "ViewState": "AgIAACEAAAAAAAAAAAAAADAAAAAzAAAAAAAAAA==",
+              "Title": "Login.razor",
+              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Pages\\Login.razor",
+              "RelativeDocumentMoniker": "blazorcth\\Client\\Pages\\Login.razor",
+              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Pages\\Login.razor*",
+              "RelativeToolTip": "blazorcth\\Client\\Pages\\Login.razor*",
+              "ViewState": "AgIAADwAAAAAAAAAAAAAAEYAAAATAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
-              "WhenOpened": "2025-10-20T13:40:22.319Z",
+              "WhenOpened": "2025-10-28T18:39:08.39Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
-              "Title": "LibroController.cs",
-              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\source\\repos\\blazorcth\\blazorcth\\Server\\Controllers\\LibroController.cs",
-              "RelativeDocumentMoniker": "blazorcth\\Server\\Controllers\\LibroController.cs",
-              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\source\\repos\\blazorcth\\blazorcth\\Server\\Controllers\\LibroController.cs",
-              "RelativeToolTip": "blazorcth\\Server\\Controllers\\LibroController.cs",
-              "ViewState": "AgIAACEAAAAAAAAAAAAowCcAAAA/AAAAAAAAAA==",
+              "DocumentIndex": 9,
+              "Title": "Usuario_DTO.cs",
+              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Shared\\DTOS\\Usuario_DTO.cs",
+              "RelativeDocumentMoniker": "blazorcth\\Shared\\DTOS\\Usuario_DTO.cs",
+              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Shared\\DTOS\\Usuario_DTO.cs",
+              "RelativeToolTip": "blazorcth\\Shared\\DTOS\\Usuario_DTO.cs",
+              "ViewState": "AgIAACYAAAAAAAAAAAAswDgAAAAFAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-10-20T13:40:05.806Z",
+              "WhenOpened": "2025-10-28T18:28:34.772Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 10,
+              "Title": "Contexto.cs",
+              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Server\\DAL\\Contexto.cs",
+              "RelativeDocumentMoniker": "blazorcth\\Server\\DAL\\Contexto.cs",
+              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Server\\DAL\\Contexto.cs",
+              "RelativeToolTip": "blazorcth\\Server\\DAL\\Contexto.cs",
+              "ViewState": "AgIAAAMAAAAAAAAAAAAAABwAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-10-28T18:36:51.186Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 8,
+              "Title": "AuthGuard.razor",
+              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Shared\\AuthGuard.razor",
+              "RelativeDocumentMoniker": "blazorcth\\Client\\Shared\\AuthGuard.razor",
+              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Shared\\AuthGuard.razor",
+              "RelativeToolTip": "blazorcth\\Client\\Shared\\AuthGuard.razor",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAADUAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2025-10-28T18:53:38.643Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "Libro.razor",
+              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Pages\\Libro.razor",
+              "RelativeDocumentMoniker": "blazorcth\\Client\\Pages\\Libro.razor",
+              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Pages\\Libro.razor",
+              "RelativeToolTip": "blazorcth\\Client\\Pages\\Libro.razor",
+              "ViewState": "AgIAAAwAAAAAAAAAAAAAAJ0AAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2025-10-28T18:54:06.83Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
+              "Title": "Autor.razor",
+              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Pages\\Autor.razor",
+              "RelativeDocumentMoniker": "blazorcth\\Client\\Pages\\Autor.razor",
+              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Pages\\Autor.razor",
+              "RelativeToolTip": "blazorcth\\Client\\Pages\\Autor.razor",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2025-10-28T19:19:39.972Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
               "DocumentIndex": 2,
-              "Title": "Libro.razor",
-              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\source\\repos\\blazorcth\\blazorcth\\Client\\Pages\\Libro.razor",
-              "RelativeDocumentMoniker": "blazorcth\\Client\\Pages\\Libro.razor",
-              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\source\\repos\\blazorcth\\blazorcth\\Client\\Pages\\Libro.razor",
-              "RelativeToolTip": "blazorcth\\Client\\Pages\\Libro.razor",
-              "ViewState": "AgIAABIAAAAAAAAAAAAAADoAAAABAAAAAAAAAA==",
+              "Title": "Registrar.razor",
+              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Pages\\Registrar.razor",
+              "RelativeDocumentMoniker": "blazorcth\\Client\\Pages\\Registrar.razor",
+              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Pages\\Registrar.razor*",
+              "RelativeToolTip": "blazorcth\\Client\\Pages\\Registrar.razor*",
+              "ViewState": "AgIAAGMAAAAAAAAAAAAAAG8AAAATAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
-              "WhenOpened": "2025-10-20T13:40:00.435Z",
+              "WhenOpened": "2025-10-28T18:40:14.148Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "ListarAutores.razor",
+              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Pages\\ListarAutores.razor",
+              "RelativeDocumentMoniker": "blazorcth\\Client\\Pages\\ListarAutores.razor",
+              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Pages\\ListarAutores.razor",
+              "RelativeToolTip": "blazorcth\\Client\\Pages\\ListarAutores.razor",
+              "ViewState": "AgIAAHUAAAAAAAAAAAAAAJQAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2025-10-28T19:23:28.271Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "Usuario.razor",
+              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Pages\\Usuario.razor",
+              "RelativeDocumentMoniker": "blazorcth\\Client\\Pages\\Usuario.razor",
+              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Pages\\Usuario.razor*",
+              "RelativeToolTip": "blazorcth\\Client\\Pages\\Usuario.razor*",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAIIAAAANAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2025-10-28T18:46:46.039Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "MainLayout.razor",
+              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Shared\\MainLayout.razor",
+              "RelativeDocumentMoniker": "blazorcth\\Client\\Shared\\MainLayout.razor",
+              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Shared\\MainLayout.razor",
+              "RelativeToolTip": "blazorcth\\Client\\Shared\\MainLayout.razor",
+              "ViewState": "AgIAABIAAAAAAAAAAAAAAEgAAAAgAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2025-10-28T18:44:49.246Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 11,
+              "Title": "PasswordHashService.cs",
+              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Server\\Services\\PasswordHashService.cs",
+              "RelativeDocumentMoniker": "blazorcth\\Server\\Services\\PasswordHashService.cs",
+              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Server\\Services\\PasswordHashService.cs",
+              "RelativeToolTip": "blazorcth\\Server\\Services\\PasswordHashService.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAwAAAAFAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-10-28T18:34:21.587Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 12,
+              "Title": "Usuario.cs",
+              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Server\\Modelo\\Usuario.cs",
+              "RelativeDocumentMoniker": "blazorcth\\Server\\Modelo\\Usuario.cs",
+              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Server\\Modelo\\Usuario.cs",
+              "RelativeToolTip": "blazorcth\\Server\\Modelo\\Usuario.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAoAAAAwAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-10-28T18:27:18.713Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 13,
+              "Title": "UsuarioController.cs",
+              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Server\\Controllers\\UsuarioController.cs",
+              "RelativeDocumentMoniker": "blazorcth\\Server\\Controllers\\UsuarioController.cs",
+              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Server\\Controllers\\UsuarioController.cs",
+              "RelativeToolTip": "blazorcth\\Server\\Controllers\\UsuarioController.cs",
+              "ViewState": "AgIAAJQAAAAAAAAAAAAcwKEAAAAjAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-10-28T18:35:41.648Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 14,
+              "Title": "AuthService.cs",
+              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Services\\AuthService.cs",
+              "RelativeDocumentMoniker": "blazorcth\\Client\\Services\\AuthService.cs",
+              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Services\\AuthService.cs",
+              "RelativeToolTip": "blazorcth\\Client\\Services\\AuthService.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAG8AAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-10-28T18:38:10.881Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 17,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Server\\Program.cs",
+              "RelativeDocumentMoniker": "blazorcth\\Server\\Program.cs",
+              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Server\\Program.cs",
+              "RelativeToolTip": "blazorcth\\Server\\Program.cs",
+              "ViewState": "AgIAABgAAAAAAAAAAAAAAA4AAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-10-28T18:41:05.803Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 16,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Program.cs",
+              "RelativeDocumentMoniker": "blazorcth\\Client\\Program.cs",
+              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Program.cs",
+              "RelativeToolTip": "blazorcth\\Client\\Program.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAsAAAA4AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-10-28T18:43:05.463Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 15,
+              "Title": "NavMenu.razor",
+              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Shared\\NavMenu.razor",
+              "RelativeDocumentMoniker": "blazorcth\\Client\\Shared\\NavMenu.razor",
+              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\blazorcth\\Client\\Shared\\NavMenu.razor",
+              "RelativeToolTip": "blazorcth\\Client\\Shared\\NavMenu.razor",
+              "ViewState": "AgIAAAsAAAAAAAAAAAAswCsAAAADAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2025-10-28T19:37:44.763Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 18,
+              "Title": "BlazorCTH.Server",
+              "DocumentMoniker": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\BlazorCTH\\Server\\BlazorCTH.Server.csproj",
+              "RelativeDocumentMoniker": "BlazorCTH\\Server\\BlazorCTH.Server.csproj",
+              "ToolTip": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\BlazorCTH\\Server\\BlazorCTH.Server.csproj",
+              "RelativeToolTip": "BlazorCTH\\Server\\BlazorCTH.Server.csproj",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000758|",
+              "WhenOpened": "2025-10-28T18:33:33.428Z",
               "EditorCaption": ""
             }
           ]

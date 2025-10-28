@@ -1,62 +1,140 @@
 ﻿@page "/Crear"
 @page "/Crear/{Id:int}"
 @using BlazorCTH.Shared.DTOS
+@using BlazorCTH.Client.Services
 @inject HttpClient Http
 @inject NavigationManager navegar
+@inject IAuthService AuthService
 
+@if (!AuthService.EsEmpleado())
+{
+    <MudAlert Severity="Severity.Warning" Class="my-4">
+        <MudText Typo="Typo.h6">Acceso Denegado</MudText>
+        <MudText>No tienes permisos para crear o editar autores.</MudText>
+        <MudButton Variant="Variant.Text" Color="Color.Primary" Href="/ListaAutores" Class="mt-2">
+            Volver a Lista de Autores
+        </MudButton>
+    </MudAlert>
+}
+else
+{
+    <MudCard>
+        <MudCardContent>
+            <MudText Typo="Typo.h5">@((Id > 0) ? "Actualizar Autor" : "Crear Autor")</MudText>
+            <MudTextField @bind-Value="NuevoAutor.Nombre"
+                          Label="Nombre del Autor"
+                          Variant="Variant.Outlined"
+                          FullWidth="true"
+                          style="width:55%" />
+        </MudCardContent>
+        <MudCardActions>
+            @if (Id > 0)
+            {
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           OnClick="(() => UpdateAutor(NuevoAutor))">
+                    Actualizar
+                </MudButton>
+            }
+            else
+            {
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           OnClick="(() => CrearAutor(NuevoAutor))"
+                           StartIcon="@Icons.Material.Filled.Add">
+                    Agregar Autor
+                </MudButton>
+            }
+            <MudButton Variant="Variant.Text"
+                       Color="Color.Default"
+                       Href="/ListaAutores">
+                Cancelar
+            </MudButton>
+        </MudCardActions>
+    </MudCard>
+}
 
- <MudaCard>
-     <MudCardContent>
-        <MudText Typo="Typo.h5">@((Id > 0) ? "Actualizar Autor" : "Crear Autor")</MudText>
-        <MudTextField @bind-Value="NuevoAutor.Nombre" Label="Nombre del Autor" Variant="Variant.Outlined" FullWidth="true" style="width:55%" />
-    </MudCardContent>
-    <MudCardActions>
-        @if (Id > 0)
-        {
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="(() => UpdateAutor(NuevoAutor))">Actualizar</MudButton>
-        }
-        else
-        {
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="(() => CrearAutor(NuevoAutor))" StartIcon="@Icons.Material.Filled.Add">Agregar Autor </MudButton>
-        }
-    </MudCardActions>
-
- </MudaCard>
 @code {
     [Parameter]
     public int Id { get; set; }
     public Autor_DTO NuevoAutor { get; set; } = new Autor_DTO();
+
     protected override async Task OnInitializedAsync()
     {
-        @if(Id > 0)
-        await GetAutores();
+        // Redirigir si no tiene permisos
+        if (!AuthService.EsEmpleado())
+        {
+            return;
+        }
+
+        if (Id > 0)
+        {
+            await GetAutores();
+        }
     }
+
     public async Task GetAutores()
     {
-        NuevoAutor = await Http.GetFromJsonAsync<Autor_DTO>($"api/autor/GetAutorLibros/{Id}");
+        try
+        {
+            NuevoAutor = await Http.GetFromJsonAsync<Autor_DTO>($"api/autor/GetAutorLibros/{Id}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al obtener autor: {ex.Message}");
+        }
     }
+
     public async Task CrearAutor(Autor_DTO autor)
     {
-        var response = await Http.PostAsJsonAsync("api/autor/Crear", autor);
-        if (response.IsSuccessStatusCode)
+        if (!AuthService.EsEmpleado())
         {
-            Console.WriteLine("Autor creado");
-            navegar.NavigateTo($"/ListaAutores");
+            Console.WriteLine("No tienes permisos para crear autores");
+            return;
         }
-        else
-        {
 
-            Console.WriteLine("Error al crear autor");
+        try
+        {
+            var response = await Http.PostAsJsonAsync("api/autor/Crear", autor);
+            if (response.IsSuccessStatusCode)
+            {
+                Console.WriteLine("Autor creado");
+                navegar.NavigateTo($"/ListaAutores");
+            }
+            else
+            {
+                Console.WriteLine("Error al crear autor");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al crear autor: {ex.Message}");
         }
     }
-    
 
     public async Task UpdateAutor(Autor_DTO autor)
     {
-        var response = await Http.PutAsJsonAsync<Autor_DTO>($"api/autor/Actualizar/{Id}", autor);
-        navegar.NavigateTo($"/ListaAutores");
+        if (!AuthService.EsEmpleado())
+        {
+            Console.WriteLine("No tienes permisos para actualizar autores");
+            return;
+        }
 
+        try
+        {
+            var response = await Http.PutAsJsonAsync<Autor_DTO>($"api/autor/Actualizar/{Id}", autor);
+            if (response.IsSuccessStatusCode)
+            {
+                navegar.NavigateTo($"/ListaAutores");
+            }
+            else
+            {
+                Console.WriteLine("Error al actualizar autor");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al actualizar autor: {ex.Message}");
+        }
     }
-
-
 }

@@ -1,0 +1,80 @@
+﻿@page "/login"
+@using BlazorCTH.Shared.DTOS
+@using BlazorCTH.Client.Services
+@inject IAuthService AuthService
+@inject NavigationManager navegar
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="mt-8">
+    <MudPaper Elevation="3" Class="pa-6">
+        <MudText Typo="Typo.h4" Align="Align.Center" Class="mb-4">Iniciar Sesión</MudText>
+
+        @if (!string.IsNullOrEmpty(mensajeError))
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-4">@mensajeError</MudAlert>
+        }
+
+        <EditForm Model="@loginDTO" OnValidSubmit="ManejarLogin">
+            <DataAnnotationsValidator />
+
+            <MudTextField @bind-Value="loginDTO.NombreUsuario"
+                          Label="Nombre de Usuario"
+                          Variant="Variant.Outlined"
+                          Class="mb-3"
+                          For="@(() => loginDTO.NombreUsuario)" />
+
+            <MudTextField @bind-Value="loginDTO.Password"
+                          Label="Contraseña"
+                          Variant="Variant.Outlined"
+                          InputType="InputType.Password"
+                          Class="mb-4"
+                          For="@(() => loginDTO.Password)" />
+
+            <MudButton ButtonType="ButtonType.Submit"
+                       Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       FullWidth="true"
+                       Disabled="@cargando">
+                @if (cargando)
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+                }
+                else
+                {
+                    <span>Iniciar Sesión</span>
+                }
+            </MudButton>
+        </EditForm>
+
+        <MudDivider Class="my-4" />
+
+        <MudText Align="Align.Center">
+            ¿No tienes cuenta?
+            <MudLink Href="/registrar" Color="Color.Primary">Regístrate aquí</MudLink>
+        </MudText>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private LoginUsuario_DTO loginDTO = new LoginUsuario_DTO();
+    private string mensajeError = "";
+    private bool cargando = false;
+
+    private async Task ManejarLogin()
+    {
+        cargando = true;
+        mensajeError = "";
+
+        var resultado = await AuthService.Login(loginDTO);
+
+        if (resultado.Success)
+        {
+            navegar.NavigateTo("/libros");
+        }
+        else
+        {
+            mensajeError = resultado.Message;
+        }
+
+        cargando = false;
+    }
+}

@@ -60,61 +60,61 @@
           }
         }
       },
-      "Microsoft.AspNetCore.Authorization/7.0.19": {
+      "Microsoft.AspNetCore.Authorization/7.0.20": {
         "dependencies": {
-          "Microsoft.AspNetCore.Metadata": "7.0.19",
+          "Microsoft.AspNetCore.Metadata": "7.0.20",
           "Microsoft.Extensions.Logging.Abstractions": "7.0.1",
           "Microsoft.Extensions.Options": "7.0.1"
         },
         "runtime": {
           "lib/net7.0/Microsoft.AspNetCore.Authorization.dll": {
             "assemblyVersion": "7.0.0.0",
-            "fileVersion": "7.0.1924.22306"
+            "fileVersion": "7.0.2024.26907"
           }
         }
       },
-      "Microsoft.AspNetCore.Components/7.0.19": {
+      "Microsoft.AspNetCore.Components/7.0.20": {
         "dependencies": {
-          "Microsoft.AspNetCore.Authorization": "7.0.19",
-          "Microsoft.AspNetCore.Components.Analyzers": "7.0.19"
+          "Microsoft.AspNetCore.Authorization": "7.0.20",
+          "Microsoft.AspNetCore.Components.Analyzers": "7.0.20"
         },
         "runtime": {
           "lib/net7.0/Microsoft.AspNetCore.Components.dll": {
             "assemblyVersion": "7.0.0.0",
-            "fileVersion": "7.0.1924.22306"
+            "fileVersion": "7.0.2024.26907"
           }
         }
       },
-      "Microsoft.AspNetCore.Components.Analyzers/7.0.19": {},
-      "Microsoft.AspNetCore.Components.Forms/7.0.19": {
+      "Microsoft.AspNetCore.Components.Analyzers/7.0.20": {},
+      "Microsoft.AspNetCore.Components.Forms/7.0.20": {
         "dependencies": {
-          "Microsoft.AspNetCore.Components": "7.0.19"
+          "Microsoft.AspNetCore.Components": "7.0.20"
         },
         "runtime": {
           "lib/net7.0/Microsoft.AspNetCore.Components.Forms.dll": {
             "assemblyVersion": "7.0.0.0",
-            "fileVersion": "7.0.1924.22306"
+            "fileVersion": "7.0.2024.26907"
           }
         }
       },
-      "Microsoft.AspNetCore.Components.Web/7.0.19": {
+      "Microsoft.AspNetCore.Components.Web/7.0.20": {
         "dependencies": {
-          "Microsoft.AspNetCore.Components": "7.0.19",
-          "Microsoft.AspNetCore.Components.Forms": "7.0.19",
+          "Microsoft.AspNetCore.Components": "7.0.20",
+          "Microsoft.AspNetCore.Components.Forms": "7.0.20",
           "Microsoft.Extensions.DependencyInjection": "7.0.0",
-          "Microsoft.JSInterop": "7.0.19",
+          "Microsoft.JSInterop": "7.0.20",
           "System.IO.Pipelines": "7.0.0"
         },
         "runtime": {
           "lib/net7.0/Microsoft.AspNetCore.Components.Web.dll": {
             "assemblyVersion": "7.0.0.0",
-            "fileVersion": "7.0.1924.22306"
+            "fileVersion": "7.0.2024.26907"
           }
         }
       },
       "Microsoft.AspNetCore.Components.WebAssembly/7.0.19": {
         "dependencies": {
-          "Microsoft.AspNetCore.Components.Web": "7.0.19",
+          "Microsoft.AspNetCore.Components.Web": "7.0.20",
           "Microsoft.Extensions.Configuration.Binder": "7.0.4",
           "Microsoft.Extensions.Configuration.Json": "7.0.0",
           "Microsoft.Extensions.Logging": "7.0.0",
@@ -135,11 +135,11 @@
           }
         }
       },
-      "Microsoft.AspNetCore.Metadata/7.0.19": {
+      "Microsoft.AspNetCore.Metadata/7.0.20": {
         "runtime": {
           "lib/net7.0/Microsoft.AspNetCore.Metadata.dll": {
             "assemblyVersion": "7.0.0.0",
-            "fileVersion": "7.0.1924.22306"
+            "fileVersion": "7.0.2024.26907"
           }
         }
       },
@@ -369,6 +369,28 @@
         }
       },
       "Microsoft.Extensions.FileSystemGlobbing/7.0.0": {},
+      "Microsoft.Extensions.Localization/7.0.20": {
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "7.0.0",
+          "Microsoft.Extensions.Localization.Abstractions": "7.0.20",
+          "Microsoft.Extensions.Logging.Abstractions": "7.0.1",
+          "Microsoft.Extensions.Options": "7.0.1"
+        },
+        "runtime": {
+          "lib/net7.0/Microsoft.Extensions.Localization.dll": {
+            "assemblyVersion": "7.0.0.0",
+            "fileVersion": "7.0.2024.26907"
+          }
+        }
+      },
+      "Microsoft.Extensions.Localization.Abstractions/7.0.20": {
+        "runtime": {
+          "lib/net7.0/Microsoft.Extensions.Localization.Abstractions.dll": {
+            "assemblyVersion": "7.0.0.0",
+            "fileVersion": "7.0.2024.26907"
+          }
+        }
+      },
       "Microsoft.Extensions.Logging/7.0.0": {
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection": "7.0.0",
@@ -488,17 +510,17 @@
           }
         }
       },
-      "Microsoft.JSInterop/7.0.19": {
+      "Microsoft.JSInterop/7.0.20": {
         "runtime": {
           "lib/net7.0/Microsoft.JSInterop.dll": {
             "assemblyVersion": "7.0.0.0",
-            "fileVersion": "7.0.1924.22306"
+            "fileVersion": "7.0.2024.26907"
           }
         }
       },
       "Microsoft.JSInterop.WebAssembly/7.0.19": {
         "dependencies": {
-          "Microsoft.JSInterop": "7.0.19"
+          "Microsoft.JSInterop": "7.0.20"
         },
         "runtime": {
           "lib/net7.0/Microsoft.JSInterop.WebAssembly.dll": {
@@ -550,6 +572,19 @@
           "lib/netstandard2.0/Mono.TextTemplating.dll": {
             "assemblyVersion": "2.2.0.0",
             "fileVersion": "2.2.1.1"
+          }
+        }
+      },
+      "MudBlazor/7.15.0": {
+        "dependencies": {
+          "Microsoft.AspNetCore.Components": "7.0.20",
+          "Microsoft.AspNetCore.Components.Web": "7.0.20",
+          "Microsoft.Extensions.Localization": "7.0.20"
+        },
+        "runtime": {
+          "lib/net7.0/MudBlazor.dll": {
+            "assemblyVersion": "7.15.0.0",
+            "fileVersion": "7.15.0.0"
           }
         }
       },
@@ -783,7 +818,8 @@
         "dependencies": {
           "BlazorCTH.Shared": "1.0.0",
           "Microsoft.AspNetCore.Components.WebAssembly": "7.0.19",
-          "Microsoft.EntityFrameworkCore.SqlServer": "7.0.0"
+          "Microsoft.EntityFrameworkCore.SqlServer": "7.0.0",
+          "MudBlazor": "7.15.0"
         },
         "runtime": {
           "BlazorCTH.Client.dll": {
@@ -832,40 +868,40 @@
       "path": "humanizer.core/2.14.1",
       "hashPath": "humanizer.core.2.14.1.nupkg.sha512"
     },
-    "Microsoft.AspNetCore.Authorization/7.0.19": {
+    "Microsoft.AspNetCore.Authorization/7.0.20": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-w36g/GKu4rAXPMEPcG05pfEuHmEUdZhRXT5sfqJZMjnVFDbbhogOTvcs/+JHCd5VWG9yEdVOl0xyaRiC8gTQIw==",
-      "path": "microsoft.aspnetcore.authorization/7.0.19",
-      "hashPath": "microsoft.aspnetcore.authorization.7.0.19.nupkg.sha512"
+      "sha512": "sha512-hxQI2suog1C8i+AuWXJmoZ4cwj+Nnhbe6pcsrSL6xv/WBa/mxoPZDdF4g8WDt0UbetUTDLGPtMZFlCAMC9kWig==",
+      "path": "microsoft.aspnetcore.authorization/7.0.20",
+      "hashPath": "microsoft.aspnetcore.authorization.7.0.20.nupkg.sha512"
     },
-    "Microsoft.AspNetCore.Components/7.0.19": {
+    "Microsoft.AspNetCore.Components/7.0.20": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-N9pyPUm3smUMZJW5IpHNlkCOMbPvKaVWDATJmQ3f0y1VlYrjhJ7Ujp7vCmP4pSnR4+oGQrKz8hS9K7a4z2/ENA==",
-      "path": "microsoft.aspnetcore.components/7.0.19",
-      "hashPath": "microsoft.aspnetcore.components.7.0.19.nupkg.sha512"
+      "sha512": "sha512-Ii2QWs022tm7kAerxLpkNeSKUx/TPZP4T/+5c+u5TaNtiYFyn4bJKWP/KQRmGkahradngifYpqn2ACZlm4l47A==",
+      "path": "microsoft.aspnetcore.components/7.0.20",
+      "hashPath": "microsoft.aspnetcore.components.7.0.20.nupkg.sha512"
     },
-    "Microsoft.AspNetCore.Components.Analyzers/7.0.19": {
+    "Microsoft.AspNetCore.Components.Analyzers/7.0.20": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-YbS40kZdmu59GJ07VihFr38z0jvC19KJrVENcp5Wd0WFh6IfjUC8gQ1DAblrqJCiCf7ei7+fKaxG177sN0bvTA==",
-      "path": "microsoft.aspnetcore.components.analyzers/7.0.19",
-      "hashPath": "microsoft.aspnetcore.components.analyzers.7.0.19.nupkg.sha512"
+      "sha512": "sha512-C1x0/pPILayW1t/pG6Phq5Yf1TtCqxI+6mVqCV3I+iDPQ2POsQdNx2Cd0PvjlJMDyVoS3XR2f05B6XmiFJ7WDg==",
+      "path": "microsoft.aspnetcore.components.analyzers/7.0.20",
+      "hashPath": "microsoft.aspnetcore.components.analyzers.7.0.20.nupkg.sha512"
     },
-    "Microsoft.AspNetCore.Components.Forms/7.0.19": {
+    "Microsoft.AspNetCore.Components.Forms/7.0.20": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-NvL80NAzrtmc1f7O7XhKYiQGLZh1iLDKcVQ0k1rQW4+TQ0aY3iDyIU/oYRgJHBdnzlr0F9Pt3/qY2LO2ITQ6dA==",
-      "path": "microsoft.aspnetcore.components.forms/7.0.19",
-      "hashPath": "microsoft.aspnetcore.components.forms.7.0.19.nupkg.sha512"
+      "sha512": "sha512-abw2o9MnZW3IfHcyv1FUQCBzvg7qP3TEL7nKWDBwWwU5041LTzU15F6oktSOBE8HEvSx1OgR6XQqhKyHuKekjQ==",
+      "path": "microsoft.aspnetcore.components.forms/7.0.20",
+      "hashPath": "microsoft.aspnetcore.components.forms.7.0.20.nupkg.sha512"
     },
-    "Microsoft.AspNetCore.Components.Web/7.0.19": {
+    "Microsoft.AspNetCore.Components.Web/7.0.20": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-qQ/3lUGD8fBZhkEhcngU9cgQs0sSLLPkHMJwrLnH13slnD6133Q8JX6STeBA5pD99Is4WKxGEEFBuETumbwi9A==",
-      "path": "microsoft.aspnetcore.components.web/7.0.19",
-      "hashPath": "microsoft.aspnetcore.components.web.7.0.19.nupkg.sha512"
+      "sha512": "sha512-KwpwYfghK2oURoWmjOmIKGRVnaNWBge9f8kTF0zw9ldH9iJWG24VC5bhFKz5+ZpwuP0ZaN+rN8SAAYei/Fldeg==",
+      "path": "microsoft.aspnetcore.components.web/7.0.20",
+      "hashPath": "microsoft.aspnetcore.components.web.7.0.20.nupkg.sha512"
     },
     "Microsoft.AspNetCore.Components.WebAssembly/7.0.19": {
       "type": "package",
@@ -881,12 +917,12 @@
       "path": "microsoft.aspnetcore.components.webassembly.server/7.0.19",
       "hashPath": "microsoft.aspnetcore.components.webassembly.server.7.0.19.nupkg.sha512"
     },
-    "Microsoft.AspNetCore.Metadata/7.0.19": {
+    "Microsoft.AspNetCore.Metadata/7.0.20": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-E6rskM317dwtmP1LC+oubCbY5YLO51fmybdHol0cD3OMYf5zqRWDWYEGRUkuii3UpxAohuGaoGKdNVA1kxmdbQ==",
-      "path": "microsoft.aspnetcore.metadata/7.0.19",
-      "hashPath": "microsoft.aspnetcore.metadata.7.0.19.nupkg.sha512"
+      "sha512": "sha512-c+dDosAEkOI1K48ImIy0pxxvOgXR/pbqodOqQ43k/hY8cGI8jbhRopDP/xbqqW+mkWmxbVIRaCJqDALeG8VKYA==",
+      "path": "microsoft.aspnetcore.metadata/7.0.20",
+      "hashPath": "microsoft.aspnetcore.metadata.7.0.20.nupkg.sha512"
     },
     "Microsoft.Bcl.AsyncInterfaces/1.1.1": {
       "type": "package",
@@ -1056,6 +1092,20 @@
       "path": "microsoft.extensions.filesystemglobbing/7.0.0",
       "hashPath": "microsoft.extensions.filesystemglobbing.7.0.0.nupkg.sha512"
     },
+    "Microsoft.Extensions.Localization/7.0.20": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-i9sZZUXKeSj0BG9PDpxcrqpY4Zm8Fpk6Hed6nLltVeOGfluNAON3IXOvsl37mrTydKmBLFcLucrRF3J3GIMU2A==",
+      "path": "microsoft.extensions.localization/7.0.20",
+      "hashPath": "microsoft.extensions.localization.7.0.20.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Localization.Abstractions/7.0.20": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-kXxF0jflcQJnwmWIjB48PEkerG2QH1WrXEgEUdxtSLgL7IqI+VhbKrE7sUg0iRU5fbm8UyEuPQzvBn45zBQ8rQ==",
+      "path": "microsoft.extensions.localization.abstractions/7.0.20",
+      "hashPath": "microsoft.extensions.localization.abstractions.7.0.20.nupkg.sha512"
+    },
     "Microsoft.Extensions.Logging/7.0.0": {
       "type": "package",
       "serviceable": true,
@@ -1140,12 +1190,12 @@
       "path": "microsoft.identitymodel.tokens/6.21.0",
       "hashPath": "microsoft.identitymodel.tokens.6.21.0.nupkg.sha512"
     },
-    "Microsoft.JSInterop/7.0.19": {
+    "Microsoft.JSInterop/7.0.20": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-PDony3DGRiU+HzIba6YEgxbobXGBAd2sbWWLtZiCngaa3USV9pyH9xcirjo+W4TvlnD+/0Deiv94Ot0KqgCnwA==",
-      "path": "microsoft.jsinterop/7.0.19",
-      "hashPath": "microsoft.jsinterop.7.0.19.nupkg.sha512"
+      "sha512": "sha512-ug47NElJo58cnA8+YcZx5+mDScrtnkd+Fgi/pLio76O0WYvAc9qGT4cXEVEqX1YcqwHmLgP1NBol6uzYyUqbAw==",
+      "path": "microsoft.jsinterop/7.0.20",
+      "hashPath": "microsoft.jsinterop.7.0.20.nupkg.sha512"
     },
     "Microsoft.JSInterop.WebAssembly/7.0.19": {
       "type": "package",
@@ -1195,6 +1245,13 @@
       "sha512": "sha512-KZYeKBET/2Z0gY1WlTAK7+RHTl7GSbtvTLDXEZZojUdAPqpQNDL6tHv7VUpqfX5VEOh+uRGKaZXkuD253nEOBQ==",
       "path": "mono.texttemplating/2.2.1",
       "hashPath": "mono.texttemplating.2.2.1.nupkg.sha512"
+    },
+    "MudBlazor/7.15.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-b2+hO7ZTGwsGhu9SoowuNe2ETeF1GzExpg/hIYR++rSh+vy4v/QD0iOsrATWv3LdFJXSgk3d1+XIr5srW3jBiA==",
+      "path": "mudblazor/7.15.0",
+      "hashPath": "mudblazor.7.15.0.nupkg.sha512"
     },
     "System.Buffers/4.5.1": {
       "type": "package",

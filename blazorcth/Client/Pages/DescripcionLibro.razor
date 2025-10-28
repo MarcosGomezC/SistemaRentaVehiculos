@@ -6,20 +6,35 @@
 @inject NavigationManager navegar
 
 
-<MudCard Style="width:100%">
-    <MudItem xs="10" Class="d-flex justify-center">
-        <MudText Typo="Typo.h4" Align="Align.Center">Detalles del Libro</MudText>
-    </MudItem>
-    <MudText Typo="Typo.h5">@DetallesLibro.Nombre </MudText>
-    <MudText Typo="Typo.subtitle2">@DetallesLibro.NombreAutor</MudText>
+<MudCard Elevation="25" Style="max-width: 900px; margin: 20px auto; border-radius: 12px;">
+    <MudGrid Spacing="0">
+        <MudItem xs="12" sm="5" Class="d-flex justify-center py-6 px-4">
+            <MudCardMedia Image="@DetallesLibro.UrlPortada"
+                          Style="width: 100%; max-width: 300px; height: 450px; object-fit: cover; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);" />
+        </MudItem>
 
-    <MudCardMedia Image="@DetallesLibro.UrlPortada"
-                  Style="width:20%; height:400px; object-fit:cover; border-radius:30px;" />
-    <MudCardContent>
-        <MudText Typo="Typo.body1">@DetallesLibro.Descripcion</MudText>
-    </MudCardContent>
+        <MudItem xs="12" sm="7" Class="pa-6">
+            <MudText Typo="Typo.h3" Color="Color.Primary" Class="mb-2">
+                @DetallesLibro.Nombre
+            </MudText>
+
+            <MudText Typo="Typo.subtitle1" Class="mb-4 d-flex align-center gap-1" Style="font-style: italic;">
+                <MudIcon Icon="@Icons.Material.Filled.Person" Size="Size.Small" />
+                **Por:** @DetallesLibro.NombreAutor
+            </MudText>
+
+            <MudDivider Class="my-4" />
+
+            <MudText Typo="Typo.h6" Class="mb-2">
+                Sinopsis
+            </MudText>
+            <MudText Typo="Typo.body1" Style="text-align: justify; color: var(--mud-palette-text-secondary);">
+                @DetallesLibro.Descripcion
+            </MudText>
+
+        </MudItem>
+    </MudGrid>
 </MudCard>
-
 @code {
 
     [Parameter]

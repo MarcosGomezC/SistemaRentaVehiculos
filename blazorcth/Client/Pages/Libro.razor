@@ -1,28 +1,32 @@
 ﻿@page "/Libros"
 @using BlazorCTH.Shared
 @using BlazorCTH.Shared.DTOS
+@using BlazorCTH.Client.Services
 @inject HttpClient Http
 @inject NavigationManager navegar
-
+@inject IAuthService AuthService
 
 <MudGrid AlignItems="AlignItems.Center">
     <MudItem xs="10" Class="d-flex justify-center">
         <MudText Typo="Typo.h4" Align="Align.Center">Lista de Libros</MudText>
     </MudItem>
 
-    <MudItem xs="2" Class="d-flex justify-end">
-        <MudIconButton Icon="@Icons.Material.Filled.Add"
-                       Variant="Variant.Filled"
-                       Color="Color.Secondary"
-                       OnClick="(() => CrearLibro(NuevoLibro))" />
-    </MudItem>
+    @* Solo administradores y empleados pueden crear libros *@
+    @if (AuthService.EsEmpleado())
+    {
+        <MudItem xs="2" Class="d-flex justify-end">
+            <MudIconButton Icon="@Icons.Material.Filled.Add"
+                           Variant="Variant.Filled"
+                           Color="Color.Secondary"
+                           OnClick="(() => CrearLibro(NuevoLibro))" />
+        </MudItem>
+    }
+
     <MudToolBar>
         <MudTextField @bind-Value="buscar" Label="Buscar Libro" Variant="Variant.Outlined" FullWidth="true" style="width:95%" />
         <MudButton Icon="@Icons.Material.Filled.Search" Variant="Variant.Filled" Color="Color.Primary" OnClick="GetBuscarLibro">Buscar</MudButton>
     </MudToolBar>
 </MudGrid>
-
-
 
 <MudGrid Justify="Justify.FlexStart" Spacing="4">
     @foreach (var libro in libros)
@@ -31,7 +35,7 @@
             <MudCard Class="rounded-md" Style="height: 450px; width: 100%;">
                 <MudCardHeader>
                     <CardHeaderAvatar>
-                        <MudAvatar Color="Color.Secondary">I</MudAvatar>
+                        <MudAvatar Color="Color.Secondary">L</MudAvatar>
                     </CardHeaderAvatar>
                     <CardHeaderContent>
                         <MudText Typo="Typo.body1">@libro.Nombre</MudText>
@@ -40,39 +44,59 @@
                 </MudCardHeader>
 
                 <MudCardMedia @onclick="(() => IrDetalles(libro.Id))" Image="@libro.UrlPortada"
-                              Style="width:100%; height:320px; object-fit:cover" />
+                              Style="width:100%; height:320px; object-fit:cover; cursor:pointer;" />
 
                 <MudCardActions>
-                    <MudCheckBox @bind-Value="libro.Seleccionado" Color="Color.Secondary" CheckedIcon="@Icons.Material.Filled.Favorite" UncheckedIcon="@Icons.Material.Filled.FavoriteBorder"></MudCheckBox>
-                    <MudIconButton OnClick="(() => Delete(libro.Id))" Icon="@Icons.Material.Filled.Delete" />
-                    <MudIconButton OnClick="(() => UpdateLibro(libro.Id))" Icon="@Icons.Material.Filled.Edit" />
+                    @if (AuthService.EstaAutenticado)
+                    {
+                        <MudCheckBox @bind-Value="libro.Seleccionado"
+                                     Color="Color.Secondary"
+                                     CheckedIcon="@Icons.Material.Filled.Favorite"
+                                     UncheckedIcon="@Icons.Material.Filled.FavoriteBorder">
+                        </MudCheckBox>
+                    }
+
+                    @* Solo empleados pueden editar y eliminar *@
+                    @if (AuthService.EsEmpleado())
+                    {
+                        <MudIconButton OnClick="(() => Delete(libro.Id))"
+                                       Icon="@Icons.Material.Filled.Delete"
+                                       Color="Color.Error" />
+                        <MudIconButton OnClick="(() => UpdateLibro(libro.Id))"
+                                       Icon="@Icons.Material.Filled.Edit"
+                                       Color="Color.Primary" />
+                    }
                 </MudCardActions>
             </MudCard>
         </MudItem>
     }
-
 </MudGrid>
-@code {
 
+@code {
     public List<Libro_DTO> libros = new List<Libro_DTO>();
     public List<Autor_DTO> autor = new List<Autor_DTO>();
     public Libro_DTO NuevoLibro { get; set; } = new Libro_DTO();
     public string buscar = "";
 
-
-
     protected override async Task OnInitializedAsync()
     {
         libros = await Http.GetFromJsonAsync<List<Libro_DTO>>("api/libro/GetLibros");
         await GetAutores();
-
     }
+
     public async Task GetAutores()
     {
         autor = await Http.GetFromJsonAsync<List<Autor_DTO>>("api/autor/GetAutores");
     }
+
     public async Task Delete(int Id)
     {
+        if (!AuthService.EsEmpleado())
+        {
+            Console.WriteLine("No tienes permisos para eliminar libros");
+            return;
+        }
+
         var response = await Http.DeleteAsync($"api/libro/Borrar/{Id}");
         if (response.IsSuccessStatusCode)
         {
@@ -83,21 +107,35 @@
         {
             Console.WriteLine("Error al eliminar el libro");
         }
-
     }
+
     public async Task UpdateLibro(int Id)
     {
+        if (!AuthService.EsEmpleado())
+        {
+            Console.WriteLine("No tienes permisos para editar libros");
+            return;
+        }
 
         navegar.NavigateTo($"/CrearLibros/{Id}");
     }
+
     public void CrearLibro(Libro_DTO libro)
     {
+        if (!AuthService.EsEmpleado())
+        {
+            Console.WriteLine("No tienes permisos para crear libros");
+            return;
+        }
+
         navegar.NavigateTo($"/CrearLibros");
     }
+
     public async Task IrDetalles(int id)
     {
         navegar.NavigateTo($"/descripcionlibro/{id}");
     }
+
     public async Task GetBuscarLibro()
     {
         try
@@ -111,12 +149,10 @@
             {
                 libros = new List<Libro_DTO>();
             }
-
         }
         catch (Exception exception)
         {
             Console.WriteLine($"Mensaje error {exception}");
         }
-
     }
 }

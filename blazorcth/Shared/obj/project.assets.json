@@ -3467,11 +3467,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\CTH TECHNOLOGY\\source\\repos\\BlazorCTH\\BlazorCTH\\Shared\\BlazorCTH.Shared.csproj",
+      "projectUniqueName": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\BlazorCTH\\Shared\\BlazorCTH.Shared.csproj",
       "projectName": "BlazorCTH.Shared",
-      "projectPath": "C:\\Users\\CTH TECHNOLOGY\\source\\repos\\BlazorCTH\\BlazorCTH\\Shared\\BlazorCTH.Shared.csproj",
+      "projectPath": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\BlazorCTH\\Shared\\BlazorCTH.Shared.csproj",
       "packagesPath": "C:\\Users\\CTH TECHNOLOGY\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\CTH TECHNOLOGY\\source\\repos\\BlazorCTH\\BlazorCTH\\Shared\\obj\\",
+      "outputPath": "C:\\Users\\CTH TECHNOLOGY\\Desktop\\PracticaBLAZOR\\BlazorcthP\\BlazorCTH\\Shared\\obj\\",
       "projectStyle": "PackageReference",
       "fallbackFolders": [
         "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"

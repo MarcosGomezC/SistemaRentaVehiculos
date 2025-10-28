@@ -1,58 +1,77 @@
 ﻿@page "/ListaAutores"
 @using BlazorCTH.Shared
 @using BlazorCTH.Shared.DTOS
+@using BlazorCTH.Client.Services
 @inject HttpClient Http
 @inject NavigationManager navegar
-
+@inject IAuthService AuthService
 
 <MudGrid AlignItems="AlignItems.Center">
     <MudItem xs="10" Class="d-flex justify-center">
         <MudText Typo="Typo.h4" Align="Align.Center">Lista de Autores</MudText>
     </MudItem>
 
-    <MudItem xs="2" Class="d-flex justify-end">
-        <MudIconButton Icon="@Icons.Material.Filled.Add"
-                       Variant="Variant.Filled"
-                       Color="Color.Secondary"
-                       OnClick="(() => CrearAutor(NuevoAutor))" />
-    </MudItem>
-    
-        <MudToolBar>
-        <MudTextField @bind-Value="buscar" Label="Nombre del Autor" Variant="Variant.Outlined" FullWidth="true" style="width:95%" />
-        <MudButton Icon="@Icons.Material.Filled.Search" Variant="Variant.Filled" Color="Color.Primary" OnClick="GetBuscarAutores">Buscar</MudButton>
-        </MudToolBar>
-   
-   
+    @* Solo empleados y admins pueden crear autores *@
+    @if (AuthService.EsEmpleado())
+    {
+        <MudItem xs="2" Class="d-flex justify-end">
+            <MudIconButton Icon="@Icons.Material.Filled.Add"
+                           Variant="Variant.Filled"
+                           Color="Color.Secondary"
+                           OnClick="(() => CrearAutor(NuevoAutor))" />
+        </MudItem>
+    }
+
+    <MudToolBar>
+        <MudTextField @bind-Value="buscar"
+                      Label="Nombre del Autor"
+                      Variant="Variant.Outlined"
+                      FullWidth="true"
+                      style="width:95%" />
+        <MudButton Icon="@Icons.Material.Filled.Search"
+                   Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   OnClick="GetBuscarAutores">
+            Buscar
+        </MudButton>
+    </MudToolBar>
 </MudGrid>
-
-
-
 <br />
 <br />
-
-<MudTable Items="@autors" Hover="true" Breakpoint="Breakpoint.Sm"
-          Class="border-x-4 border-solid mud-border-primary pa-4" Square="true">
+<MudTable Items="@autors"
+          Hover="true"
+          Breakpoint="Breakpoint.Sm"
+          Class="border-x-4 border-solid mud-border-primary pa-4"
+          Square="true">
     <HeaderContent>
         <MudTh>ID</MudTh>
         <MudTh>Nombre</MudTh>
-        <MudTh>Accion</MudTh>
+        @if (AuthService.EsEmpleado())
+        {
+            <MudTh>Accion</MudTh>
+        }
     </HeaderContent>
     <RowTemplate>
         <MudTd DataLabel="ID">@context.Id</MudTd>
         <MudTd DataLabel="Nombre">@context.Nombre</MudTd>
-        <MudTd DataLabel="Delete">
-            <MudIconButton OnClick="(() => Delete(context.Id))" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"></MudIconButton>
-            <MudIconButton OnClick="(() => UpdateAutor(context.Id))" Icon="@Icons.Material.Filled.Edit" Color="Color.Primary"></MudIconButton>
-        </MudTd>
-        
+        @if (AuthService.EsEmpleado())
+        {
+            <MudTd DataLabel="Delete">
+                <MudIconButton OnClick="(() => Delete(context.Id))"
+                               Icon="@Icons.Material.Filled.Delete"
+                               Color="Color.Error">
+                </MudIconButton>
+                <MudIconButton OnClick="(() => UpdateAutor(context.Id))"
+                               Icon="@Icons.Material.Filled.Edit"
+                               Color="Color.Primary">
+                </MudIconButton>
+            </MudTd>
+        }
     </RowTemplate>
     <PagerContent>
-        <MudTablePager PageSizeOptions="new int[] { 5,10, 25, 50, 100 }" />
+        <MudTablePager PageSizeOptions="new int[] { 5, 10, 25, 50, 100 }" />
     </PagerContent>
 </MudTable>
-
-
-
 
 @code {
     private bool _dense = false;
@@ -60,18 +79,19 @@
     public int Id { get; set; }
     public List<Autor_DTO> autors { get; set; } = new List<Autor_DTO>();
     public Autor_DTO NuevoAutor { get; set; } = new Autor_DTO();
-    public  Autor_DTO BuscarAutor { get; set; } = new Autor_DTO();
+    public Autor_DTO BuscarAutor { get; set; } = new Autor_DTO();
     public string buscar = "";
-
 
     protected override async Task OnInitializedAsync()
     {
         await GetAutores();
     }
+
     public async Task GetAutores()
     {
         autors = await Http.GetFromJsonAsync<List<Autor_DTO>>("api/autor/GetAutores");
     }
+
     public async Task GetBuscarAutores()
     {
         try
@@ -85,16 +105,21 @@
             {
                 autors = new List<Autor_DTO>();
             }
-
-        }catch(Exception exception)
+        }
+        catch (Exception exception)
         {
             Console.WriteLine($"Mensaje error {exception}");
         }
-
-        
     }
+
     public async Task Delete(int Id)
     {
+        if (!AuthService.EsEmpleado())
+        {
+            Console.WriteLine("No tienes permisos para eliminar autores");
+            return;
+        }
+
         var autor = await Http.DeleteFromJsonAsync<Autor_DTO>($"api/autor/Borrar/{Id}");
         await GetAutores();
         StateHasChanged();
@@ -102,10 +127,23 @@
 
     public async Task UpdateAutor(int Id)
     {
+        if (!AuthService.EsEmpleado())
+        {
+            Console.WriteLine("No tienes permisos para editar autores");
+            return;
+        }
+
         navegar.NavigateTo($"/Crear/{Id}");
     }
+
     public async Task CrearAutor(Autor_DTO autor)
     {
+        if (!AuthService.EsEmpleado())
+        {
+            Console.WriteLine("No tienes permisos para crear autores");
+            return;
+        }
+
         navegar.NavigateTo($"/Crear");
     }
 }
