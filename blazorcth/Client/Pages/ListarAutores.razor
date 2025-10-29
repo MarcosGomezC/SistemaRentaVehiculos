@@ -57,15 +57,22 @@
         <MudTd DataLabel="ID">@context.Id</MudTd>
         <MudTd DataLabel="Nombre">@context.Nombre</MudTd>
         <MudTd DataLabel="Biografia">
-            <MudNavLink  Href="@context.UrlBiografia" Icon="@Icons.Material.Filled.Article"></MudNavLink>
+            <MudNavLink   Href="@context.UrlBiografia" Icon="@Icons.Material.Filled.Article"></MudNavLink>
         </MudTd>
-        @if (AuthService.EsEmpleado())
+        @if (AuthService.EsAdmin())
         {
             <MudTd DataLabel="Delete">
                 <MudIconButton OnClick="(() => Delete(context.Id))"
                                Icon="@Icons.Material.Filled.Delete"
                                Color="Color.Error">
                 </MudIconButton>
+                
+            </MudTd>
+        }
+
+        @if(AuthService.EsEmpleado())
+        {
+            <MudTd>
                 <MudIconButton OnClick="(() => UpdateAutor(context.Id))"
                                Icon="@Icons.Material.Filled.Edit"
                                Color="Color.Primary">
@@ -155,5 +162,5 @@
     {
         navegar.NavigateTo($"/BiografiaAutor/{id}");
     }
-
+ 
 }

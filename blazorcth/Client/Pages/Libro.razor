@@ -11,7 +11,6 @@
         <MudText Typo="Typo.h4" Align="Align.Center">Lista de Libros</MudText>
     </MudItem>
 
-    @* Solo administradores y empleados pueden crear libros *@
     @if (AuthService.EsEmpleado())
     {
         <MudItem xs="2" Class="d-flex justify-end">
@@ -25,6 +24,17 @@
     <MudToolBar>
         <MudTextField @bind-Value="buscar" Label="Buscar Libro" Variant="Variant.Outlined" FullWidth="true" style="width:95%" />
         <MudButton Icon="@Icons.Material.Filled.Search" Variant="Variant.Filled" Color="Color.Primary" OnClick="GetBuscarLibro">Buscar</MudButton>
+
+        @if (AuthService.TieneRol("Cliente"))
+        {
+            <MudButton Icon="@Icons.Material.Filled.Favorite"
+                       Variant="Variant.Filled"
+                       Color="Color.Secondary"
+                       OnClick="IrAFavoritos"
+                       Style="margin-left: 10px;">
+                Favoritos
+            </MudButton>
+        }
     </MudToolBar>
 </MudGrid>
 
@@ -47,16 +57,16 @@
                               Style="width:100%; height:320px; object-fit:cover; cursor:pointer;" />
 
                 <MudCardActions>
-                    @if (AuthService.EstaAutenticado)
+                    @if (AuthService.TieneRol("Cliente"))
                     {
-                        <MudCheckBox @bind-Value="libro.Seleccionado"
+                        <MudCheckBox Value="@EsFavorito(libro.Id)"
+                                     ValueChanged="@((bool value) => ToggleFavorito(libro.Id, value))"
                                      Color="Color.Secondary"
                                      CheckedIcon="@Icons.Material.Filled.Favorite"
                                      UncheckedIcon="@Icons.Material.Filled.FavoriteBorder">
                         </MudCheckBox>
                     }
 
-                    @* Solo empleados pueden editar y eliminar *@
                     @if (AuthService.EsEmpleado())
                     {
                         <MudIconButton OnClick="(() => Delete(libro.Id))"
@@ -77,11 +87,85 @@
     public List<Autor_DTO> autor = new List<Autor_DTO>();
     public Libro_DTO NuevoLibro { get; set; } = new Libro_DTO();
     public string buscar = "";
+    private List<int> librosFavoritos = new List<int>();
 
     protected override async Task OnInitializedAsync()
     {
         libros = await Http.GetFromJsonAsync<List<Libro_DTO>>("api/libro/GetLibros");
         await GetAutores();
+
+        if (AuthService.EstaAutenticado)
+        {
+            await CargarFavoritos();
+        }
+    }
+
+    private async Task CargarFavoritos()
+    {
+        try
+        {
+            var usuario = AuthService.UsuarioActual;
+            if (usuario != null)
+            {
+                librosFavoritos = await Http.GetFromJsonAsync<List<int>>($"api/favorito/GetIdsFavoritos/{usuario.Id}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al cargar favoritos: {ex.Message}");
+        }
+    }
+
+    private bool EsFavorito(int idLibro)
+    {
+        return librosFavoritos.Contains(idLibro);
+    }
+
+    private async Task ToggleFavorito(int idLibro, bool agregar)
+    {
+        try
+        {
+            var usuario = AuthService.UsuarioActual;
+            if (usuario == null) return;
+
+            if (agregar)
+            {
+                // Agregar a favoritos
+                var dto = new AgregarFavorito_DTO
+                {
+                    IdUsuario = usuario.Id,
+                    IdLibro = idLibro
+                };
+
+                var response = await Http.PostAsJsonAsync("api/favorito/Agregar", dto);
+                if (response.IsSuccessStatusCode)
+                {
+                    librosFavoritos.Add(idLibro);
+                    Console.WriteLine("Libro agregado a favoritos");
+                }
+            }
+            else
+            {
+                // Eliminar de favoritos
+                var response = await Http.DeleteAsync($"api/favorito/Eliminar/{usuario.Id}/{idLibro}");
+                if (response.IsSuccessStatusCode)
+                {
+                    librosFavoritos.Remove(idLibro);
+                    Console.WriteLine("Libro eliminado de favoritos");
+                }
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al gestionar favorito: {ex.Message}");
+        }
+    }
+
+    private void IrAFavoritos()
+    {
+        navegar.NavigateTo("/MisFavoritos");
     }
 
     public async Task GetAutores()

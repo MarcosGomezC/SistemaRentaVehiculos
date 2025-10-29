@@ -1,0 +1,142 @@
+﻿@page "/MisFavoritos"
+@using BlazorCTH.Shared.DTOS
+@using BlazorCTH.Client.Services
+@inject HttpClient Http
+@inject NavigationManager navegar
+@inject IAuthService AuthService
+
+<MudGrid AlignItems="AlignItems.Center">
+    <MudItem xs="10" Class="d-flex justify-center">
+        <MudText Typo="Typo.h4" Align="Align.Center">Mis Libros Favoritos</MudText>
+    </MudItem>
+    <MudItem xs="2" Class="d-flex justify-end">
+        <MudIconButton Icon="@Icons.Material.Filled.ArrowBack"
+                       Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       OnClick="Volver" />
+    </MudItem>
+</MudGrid>
+
+
+@if (cargando)
+{
+    <MudProgressCircular Color="Color.Primary" Indeterminate="true" />
+}
+else if (!favoritos.Any())
+{
+    <MudAlert Severity="Severity.Info" Class="my-4">
+        No tienes libros en favoritos. ¡Empieza a agregar tus libros favoritos!
+    </MudAlert>
+}
+else
+{
+    <MudGrid Justify="Justify.FlexStart" Spacing="4" Class="mt-4">
+        @foreach (var favorito in favoritos)
+        {
+            <MudItem Style="flex: 0 0 16.6%; max-width: 16.6%;">
+                <MudCard Class="rounded-md" Style="height: 500px; width: 100%;">
+                    <MudCardHeader>
+                        <CardHeaderAvatar>
+                            <MudAvatar Color="Color.Secondary">L</MudAvatar>
+                        </CardHeaderAvatar>
+                        <CardHeaderContent>
+                            <MudText Typo="Typo.body1">@favorito.Libro.Nombre</MudText>
+                            <MudText Typo="Typo.body2">@favorito.Libro.NombreAutor</MudText>
+                        </CardHeaderContent>
+                    </MudCardHeader>
+
+                    <MudCardMedia @onclick="(() => IrDetalles(favorito.Libro.Id))"
+                                  Image="@favorito.Libro.UrlPortada"
+                                  Style="width:100%; height:320px; object-fit:cover; cursor:pointer;" />
+
+                    <MudCardContent>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">
+                            Agregado: @favorito.FechaAgregado.ToString("dd/MM/yyyy")
+                        </MudText>
+                    </MudCardContent>
+
+                    <MudCardActions>
+                        <MudIconButton OnClick="(() => EliminarFavorito(favorito.IdLibro))"
+                                       Icon="@Icons.Material.Filled.Favorite"
+                                       Color="Color.Error"
+                                       Title="Eliminar de favoritos" />
+                        <MudIconButton OnClick="(() => IrDetalles(favorito.Libro.Id))"
+                                       Icon="@Icons.Material.Filled.Visibility"
+                                       Color="Color.Primary"
+                                       Title="Ver detalles" />
+                    </MudCardActions>
+                </MudCard>
+            </MudItem>
+        }
+    </MudGrid>
+}
+
+@code {
+    private List<Favorito_DTO> favoritos = new List<Favorito_DTO>();
+    private bool cargando = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthService.EstaAutenticado)
+        {
+            navegar.NavigateTo("/login");
+            return;
+        }
+
+        await CargarFavoritos();
+    }
+
+    private async Task CargarFavoritos()
+    {
+        try
+        {
+            cargando = true;
+            var usuario = AuthService.UsuarioActual;
+
+            if (usuario != null)
+            {
+                favoritos = await Http.GetFromJsonAsync<List<Favorito_DTO>>($"api/favorito/GetFavoritos/{usuario.Id}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al cargar favoritos: {ex.Message}");
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task EliminarFavorito(int idLibro)
+    {
+        try
+        {
+            var usuario = AuthService.UsuarioActual;
+            if (usuario == null) return;
+
+            var response = await Http.DeleteAsync($"api/favorito/Eliminar/{usuario.Id}/{idLibro}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                favoritos.RemoveAll(f => f.IdLibro == idLibro);
+                StateHasChanged();
+                Console.WriteLine("Libro eliminado de favoritos");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al eliminar favorito: {ex.Message}");
+        }
+    }
+
+    private void IrDetalles(int idLibro)
+    {
+        navegar.NavigateTo($"/descripcionlibro/{idLibro}");
+    }
+
+    private void Volver()
+    {
+        navegar.NavigateTo("/Libros");
+    }
+}
