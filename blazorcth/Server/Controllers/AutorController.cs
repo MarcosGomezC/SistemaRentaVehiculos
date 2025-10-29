@@ -27,6 +27,7 @@ namespace BlazorCTH.Server.Controllers
                {
                    Id = l.Id,
                    Nombre = l.Nombre,
+                   UrlBiografia = l.UrlBiografia
                }
                ).ToListAsync();
             if (!autors.Any())
@@ -56,7 +57,9 @@ namespace BlazorCTH.Server.Controllers
                 .Select(a => new Autor_DTO
                 {
                     Id = a.Id,
-                    Nombre = a.Nombre
+                    Nombre = a.Nombre,
+                    UrlBiografia = a.UrlBiografia
+
                 })
                 .ToListAsync();
 
@@ -74,6 +77,7 @@ namespace BlazorCTH.Server.Controllers
             {
                 Id = autor.Id,
                 Nombre = autor.Nombre,
+                UrlBiografia = autor.UrlBiografia
             };     
             _db.Autors.Add(NuevoAutor);
             await _db.SaveChangesAsync();
@@ -98,6 +102,7 @@ namespace BlazorCTH.Server.Controllers
         {
             var autor = await _db.Autors.FirstOrDefaultAsync(l => l.Id == Id);
             autor.Nombre = dto.Nombre;
+            autor.UrlBiografia = dto.UrlBiografia;
             
             await _db.SaveChangesAsync();
             return Ok(autor);

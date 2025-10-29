@@ -46,14 +46,19 @@
     <HeaderContent>
         <MudTh>ID</MudTh>
         <MudTh>Nombre</MudTh>
+        <MudTh>Biografia</MudTh>
         @if (AuthService.EsEmpleado())
         {
             <MudTh>Accion</MudTh>
         }
+        
     </HeaderContent>
     <RowTemplate>
         <MudTd DataLabel="ID">@context.Id</MudTd>
         <MudTd DataLabel="Nombre">@context.Nombre</MudTd>
+        <MudTd DataLabel="Biografia">
+            <MudNavLink  Href="@context.UrlBiografia" Icon="@Icons.Material.Filled.Article"></MudNavLink>
+        </MudTd>
         @if (AuthService.EsEmpleado())
         {
             <MudTd DataLabel="Delete">
@@ -146,4 +151,9 @@
 
         navegar.NavigateTo($"/Crear");
     }
+    public async Task IrBiografia(int id)
+    {
+        navegar.NavigateTo($"/BiografiaAutor/{id}");
+    }
+
 }

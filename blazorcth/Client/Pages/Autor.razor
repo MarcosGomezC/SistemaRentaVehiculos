@@ -26,6 +26,11 @@ else
                           Variant="Variant.Outlined"
                           FullWidth="true"
                           style="width:55%" />
+            <MudTextField @bind-Value="NuevoAutor.UrlBiografia"
+                          Label="URL Biografia"
+                          Variant="Variant.Outlined"
+                          FullWidth="true"
+                          style="width:55%" />
         </MudCardContent>
         <MudCardActions>
             @if (Id > 0)
@@ -46,7 +51,7 @@ else
                 </MudButton>
             }
             <MudButton Variant="Variant.Text"
-                       Color="Color.Default"
+                       Color="Color.Error"
                        Href="/ListaAutores">
                 Cancelar
             </MudButton>

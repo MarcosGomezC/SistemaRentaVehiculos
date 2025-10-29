@@ -10,5 +10,6 @@ namespace BlazorCTH.Shared.DTOS
     {
         public int Id { get; set; }
         public string Nombre { get; set; }
-    }
+        public string UrlBiografia { get; set; } = string.Empty;
+        }
 }
