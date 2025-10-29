@@ -25,7 +25,10 @@
             <MudTextField @bind-Value="loginDTO.Password"
                           Label="Contraseña"
                           Variant="Variant.Outlined"
-                          InputType="InputType.Password"
+                          InputType="@PasswordInput"
+                          Adornment="Adornment.End"
+                          AdornmentIcon="@PasswordInputIcon"
+                          OnAdornmentClick="TogglePasswordVisibility"
                           Class="mb-4"
                           For="@(() => loginDTO.Password)" />
 
@@ -58,7 +61,27 @@
     private LoginUsuario_DTO loginDTO = new LoginUsuario_DTO();
     private string mensajeError = "";
     private bool cargando = false;
+    private bool isShowPassword = false;
+    private InputType PasswordInput = InputType.Password;
+    private string PasswordInputIcon = Icons.Material.Filled.VisibilityOff;
 
+    private void TogglePasswordVisibility()
+    {
+        // Alterna el estado
+        isShowPassword = !isShowPassword;
+
+        // Cambia el tipo de input (Text o Password)
+        if (isShowPassword)
+        {
+            PasswordInputIcon = Icons.Material.Filled.Visibility;
+            PasswordInput = InputType.Text;
+        }
+        else
+        {
+            PasswordInputIcon = Icons.Material.Filled.VisibilityOff;
+            PasswordInput = InputType.Password;
+        }
+    }
     private async Task ManejarLogin()
     {
         cargando = true;
