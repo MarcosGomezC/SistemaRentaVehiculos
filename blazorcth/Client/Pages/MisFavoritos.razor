@@ -5,71 +5,109 @@
 @inject NavigationManager navegar
 @inject IAuthService AuthService
 
-<MudGrid AlignItems="AlignItems.Center">
-    <MudItem xs="10" Class="d-flex justify-center">
-        <MudText Typo="Typo.h4" Align="Align.Center">Mis Libros Favoritos</MudText>
-    </MudItem>
-    <MudItem xs="2" Class="d-flex justify-end">
-        <MudIconButton Icon="@Icons.Material.Filled.ArrowBack"
-                       Variant="Variant.Filled"
-                       Color="Color.Primary"
-                       OnClick="Volver" />
-    </MudItem>
-</MudGrid>
+<MudCard Elevation="10" Class="pa-6 mt-6 rounded-xl">
 
+    <MudGrid AlignItems="AlignItems.Center">
+        <MudItem xs="6" Class="d-flex justify-start">
+            <MudButton Icon="@Icons.Material.Filled.ArrowBack"
+                       Variant="Variant.Outlined"
+                       Color="Color.Dark"
+                       OnClick="Volver">
+                Volver a la Biblioteca
+            </MudButton>
+        </MudItem>
 
-@if (cargando)
-{
-    <MudProgressCircular Color="Color.Primary" Indeterminate="true" />
-}
-else if (!favoritos.Any())
-{
-    <MudAlert Severity="Severity.Info" Class="my-4">
-        No tienes libros en favoritos. ¡Empieza a agregar tus libros favoritos!
-    </MudAlert>
-}
-else
-{
-    <MudGrid Justify="Justify.FlexStart" Spacing="4" Class="mt-4">
-        @foreach (var favorito in favoritos)
-        {
-            <MudItem Style="flex: 0 0 16.6%; max-width: 16.6%;">
-                <MudCard Class="rounded-md" Style="height: 500px; width: 100%;">
-                    <MudCardHeader>
-                        <CardHeaderAvatar>
-                            <MudAvatar Color="Color.Secondary">L</MudAvatar>
-                        </CardHeaderAvatar>
-                        <CardHeaderContent>
-                            <MudText Typo="Typo.body1">@favorito.Libro.Nombre</MudText>
-                            <MudText Typo="Typo.body2">@favorito.Libro.NombreAutor</MudText>
-                        </CardHeaderContent>
-                    </MudCardHeader>
-
-                    <MudCardMedia @onclick="(() => IrDetalles(favorito.Libro.Id))"
-                                  Image="@favorito.Libro.UrlPortada"
-                                  Style="width:100%; height:320px; object-fit:cover; cursor:pointer;" />
-
-                    <MudCardContent>
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">
-                            Agregado: @favorito.FechaAgregado.ToString("dd/MM/yyyy")
-                        </MudText>
-                    </MudCardContent>
-
-                    <MudCardActions>
-                        <MudIconButton OnClick="(() => EliminarFavorito(favorito.IdLibro))"
-                                       Icon="@Icons.Material.Filled.Favorite"
-                                       Color="Color.Error"
-                                       Title="Eliminar de favoritos" />
-                        <MudIconButton OnClick="(() => IrDetalles(favorito.Libro.Id))"
-                                       Icon="@Icons.Material.Filled.Visibility"
-                                       Color="Color.Primary"
-                                       Title="Ver detalles" />
-                    </MudCardActions>
-                </MudCard>
-            </MudItem>
-        }
+        <MudItem xs="6" Class="d-flex justify-end">
+            <MudText Typo="Typo.h3" Color="Color.Warning" Class="text-end font-weight-bold">
+                ⭐ Mis Favoritos
+            </MudText>
+        </MudItem>
     </MudGrid>
-}
+
+    <MudDivider Class="my-6" />
+
+    @if (cargando)
+    {
+        <div class="d-flex justify-center py-8">
+            <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Large" />
+            <MudText Class="ml-4" Typo="Typo.h6">Cargando tus libros favoritos...</MudText>
+        </div>
+    }
+    else if (!favoritos.Any())
+    {
+        <MudAlert Severity="Severity.Info"
+                  Variant="Variant.Outlined"
+                  Icon="@Icons.Material.Filled.SentimentDissatisfied"
+                  Class="my-8 py-4">
+            <MudText Typo="Typo.h6">¡Tu lista está vacía!</MudText>
+            <MudText Typo="Typo.body1">No tienes libros marcados como favoritos. ¡Ve a la <MudLink OnClick="Volver">Biblioteca</MudLink> y empieza a agregar!</MudText>
+        </MudAlert>
+    }
+    else
+    {
+        <MudText Typo="Typo.subtitle1" Class="mb-4">Tienes @favoritos.Count libros en tu lista.</MudText>
+
+        <MudGrid Justify="Justify.FlexStart" Spacing="4" Class="mt-4">
+            @foreach (var favorito in favoritos)
+            {
+                <MudItem xs="12" sm="6" md="4" lg="3">
+                    <MudCard Outlined="true" Class="rounded-lg hover-shadow-lg" Style="height: 480px; width: 100%;">
+
+                        <MudCardMedia @onclick="(() => IrDetalles(favorito.Libro.Id))"
+                                      Image="@favorito.Libro.UrlPortada"
+                                      Style="width:100%; height:250px; object-fit:cover; cursor:pointer; transition: transform .2s;"
+                                      Class="hover-scale" />
+
+                        <MudCardContent Style="padding-top: 8px; padding-bottom: 0px;">
+                            <MudText Typo="Typo.subtitle1" Class="font-weight-bold mud-text-truncate" Title="@favorito.Libro.Nombre">
+                                @favorito.Libro.Nombre
+                            </MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mud-text-truncate">
+                                por @favorito.Libro.NombreAutor
+                            </MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Info" Class="mt-2">
+                                Agregado: @favorito.FechaAgregado.ToString("dd/MM/yyyy")
+                            </MudText>
+                        </MudCardContent>
+
+                        <MudCardActions Class="d-flex justify-space-between align-center px-3 py-1">
+                            <MudIconButton OnClick="(() => EliminarFavorito(favorito.IdLibro))"
+                                           Icon="@Icons.Material.Filled.DeleteForever"
+                                           Color="Color.Error"
+                                           Size="Size.Medium"
+                                           Title="Eliminar de favoritos" />
+
+                            <MudButton OnClick="(() => IrDetalles(favorito.Libro.Id))"
+                                       Variant="Variant.Outlined"
+                                       Color="Color.Primary"
+                                       Size="Size.Small"
+                                       EndIcon="@Icons.Material.Filled.Visibility">
+                                Ver
+                            </MudButton>
+                        </MudCardActions>
+                    </MudCard>
+                </MudItem>
+            }
+        </MudGrid>
+    }
+
+</MudCard>
+
+<style>
+    .hover-shadow-lg:hover {
+        box-shadow: 0 10px 15px rgba(0, 0, 0, 0.2);
+        transition: box-shadow 0.3s ease-in-out;
+    }
+
+    .hover-scale {
+        transform: scale(1);
+    }
+
+        .hover-scale:hover {
+            transform: scale(1.03);
+        }
+</style>
+
 
 @code {
     private List<Favorito_DTO> favoritos = new List<Favorito_DTO>();
@@ -95,6 +133,7 @@ else
 
             if (usuario != null)
             {
+                // Se asume que el endpoint ya trae los detalles del libro
                 favoritos = await Http.GetFromJsonAsync<List<Favorito_DTO>>($"api/favorito/GetFavoritos/{usuario.Id}");
             }
         }
@@ -119,9 +158,9 @@ else
 
             if (response.IsSuccessStatusCode)
             {
+                // Eliminar de la lista localmente
                 favoritos.RemoveAll(f => f.IdLibro == idLibro);
                 StateHasChanged();
-                Console.WriteLine("Libro eliminado de favoritos");
             }
         }
         catch (Exception ex)
@@ -135,6 +174,7 @@ else
         navegar.NavigateTo($"/descripcionlibro/{idLibro}");
     }
 
+    // Función Volver que regresa a la lista de libros
     private void Volver()
     {
         navegar.NavigateTo("/Libros");

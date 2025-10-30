@@ -95,6 +95,7 @@ namespace server.Controllers
             var libro = await _db.Libros.FirstOrDefaultAsync(l => l.Id == Id);
             libro.Nombre = dto.Nombre;
             libro.IdAutor = dto.IdAutor;
+            libro.UrlPortada = dto.UrlPortada;
             libro.Descripcion = dto.Descripcion;
             await _db.SaveChangesAsync();
             return Ok(libro);

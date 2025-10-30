@@ -6,81 +6,162 @@
 @inject NavigationManager navegar
 @inject IAuthService AuthService
 
-<MudGrid AlignItems="AlignItems.Center">
-    <MudItem xs="10" Class="d-flex justify-center">
-        <MudText Typo="Typo.h4" Align="Align.Center">Lista de Libros</MudText>
-    </MudItem>
+<MudCard Elevation="12" Class="pa-6 mt-6 rounded-xl">
 
-    @if (AuthService.EsEmpleado())
-    {
-        <MudItem xs="2" Class="d-flex justify-end">
-            <MudIconButton Icon="@Icons.Material.Filled.Add"
+    <MudGrid AlignItems="AlignItems.Center">
+        <MudItem xs="12" sm="4" Class="d-flex justify-start">
+            <MudButton Icon="@Icons.Material.Filled.ArrowBack"
+                       Variant="Variant.Outlined"
+                       Color="Color.Dark"
+                       OnClick="Volver"
+                       Class="mr-4">
+                Volver
+            </MudButton>
+        </MudItem>
+
+        <MudItem xs="12" sm="4" Class="d-flex justify-center">
+            <MudText Typo="Typo.h3" Color="Color.Primary" Class="text-center font-weight-bold">
+                📖 Nuestra Biblioteca
+            </MudText>
+        </MudItem>
+
+        <MudItem xs="12" sm="4" Class="d-flex justify-end">
+            @if (AuthService.EsEmpleado())
+            {
+                <MudButton Icon="@Icons.Material.Filled.AddCircle"
                            Variant="Variant.Filled"
                            Color="Color.Secondary"
-                           OnClick="(() => CrearLibro(NuevoLibro))" />
+                           Size="Size.Large"
+                           OnClick="(() => CrearLibro(NuevoLibro))"
+                           Class="ml-4">
+                    Nuevo Libro
+                </MudButton>
+            }
         </MudItem>
-    }
+    </MudGrid>
 
-    <MudToolBar>
-        <MudTextField @bind-Value="buscar" Label="Buscar Libro" Variant="Variant.Outlined" FullWidth="true" style="width:95%" />
-        <MudButton Icon="@Icons.Material.Filled.Search" Variant="Variant.Filled" Color="Color.Primary" OnClick="GetBuscarLibro">Buscar</MudButton>
+    <MudDivider Class="my-6" />
+
+    <MudToolBar Class="pa-0 mb-4">
+        <MudTextField @bind-Value="buscar"
+                      Label="Buscar por Título o Autor"
+                      Variant="Variant.Outlined"
+                      Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search"
+                      Immediate="true"
+                      Clearable="true"
+                      OnClearButtonClick="RestablecerBusqueda"
+                      FullWidth="true"
+                      style="width:80%;" />
+
+        <MudButton Icon="@Icons.Material.Filled.TravelExplore"
+                   Variant="Variant.Filled"
+                   Color="Color.Info"
+                   OnClick="GetBuscarLibro"
+                   Class="mx-2"
+                   Size="Size.Large">
+            Buscar
+        </MudButton>
 
         @if (AuthService.TieneRol("Cliente"))
         {
             <MudButton Icon="@Icons.Material.Filled.Favorite"
                        Variant="Variant.Filled"
-                       Color="Color.Secondary"
+                       Color="Color.Warning"
                        OnClick="IrAFavoritos"
-                       Style="margin-left: 10px;">
+                       Class="ml-4"
+                       Size="Size.Large">
                 Favoritos
             </MudButton>
         }
     </MudToolBar>
-</MudGrid>
 
-<MudGrid Justify="Justify.FlexStart" Spacing="4">
-    @foreach (var libro in libros)
+    <MudDivider Class="my-4" />
+
+    @if (LibrosPaginados.Any())
     {
-        <MudItem Style="flex: 0 0 16.6%; max-width: 16.6%;">
-            <MudCard Class="rounded-md" Style="height: 450px; width: 100%;">
-                <MudCardHeader>
-                    <CardHeaderAvatar>
-                        <MudAvatar Color="Color.Secondary">L</MudAvatar>
-                    </CardHeaderAvatar>
-                    <CardHeaderContent>
-                        <MudText Typo="Typo.body1">@libro.Nombre</MudText>
-                        <MudText Typo="Typo.body2">@libro.NombreAutor</MudText>
-                    </CardHeaderContent>
-                </MudCardHeader>
+        <MudGrid Justify="Justify.FlexStart" Spacing="4">
+            @foreach (var libro in LibrosPaginados)
+            {
+                <MudItem xs="12" sm="6" md="4" lg="2">
+                    <MudCard Outlined="true" Class="rounded-lg hover-shadow-lg" Style="height: 450px; width: 100%;">
 
-                <MudCardMedia @onclick="(() => IrDetalles(libro.Id))" Image="@libro.UrlPortada"
-                              Style="width:100%; height:320px; object-fit:cover; cursor:pointer;" />
+                        <MudCardMedia @onclick="(() => IrDetalles(libro.Id))" Image="@libro.UrlPortada"
+                                      Style="width:100%; height:280px; object-fit:cover; cursor:pointer; transition: transform .2s;"
+                                      Class="hover-scale" />
 
-                <MudCardActions>
-                    @if (AuthService.TieneRol("Cliente"))
-                    {
-                        <MudCheckBox Value="@EsFavorito(libro.Id)"
-                                     ValueChanged="@((bool value) => ToggleFavorito(libro.Id, value))"
-                                     Color="Color.Secondary"
-                                     CheckedIcon="@Icons.Material.Filled.Favorite"
-                                     UncheckedIcon="@Icons.Material.Filled.FavoriteBorder">
-                        </MudCheckBox>
-                    }
+                        <MudCardContent Style="padding-top: 8px; padding-bottom: 0px;">
+                            <MudText Typo="Typo.subtitle1" Class="font-weight-bold mud-text-truncate" Title="@libro.Nombre">
+                                @libro.Nombre
+                            </MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mud-text-truncate">
+                                por @libro.NombreAutor
+                            </MudText>
+                        </MudCardContent>
 
-                    @if (AuthService.EsEmpleado())
-                    {
-                        <MudIconButton OnClick="(() => Delete(libro.Id))"
-                                       Icon="@Icons.Material.Filled.Delete"
-                                       Color="Color.Error" />
-                        <MudIconButton OnClick="(() => UpdateLibro(libro.Id))"
-                                       Icon="@Icons.Material.Filled.Edit"
-                                       Color="Color.Primary" />
-                    }
-                </MudCardActions>
-            </MudCard>
-        </MudItem>
+                        <MudCardActions Class="d-flex justify-space-between align-center px-3 py-1">
+                            @if (AuthService.TieneRol("Cliente"))
+                            {
+                                <MudCheckBox Value="@EsFavorito(libro.Id)"
+                                             ValueChanged="@((bool value) => ToggleFavorito(libro.Id, value))"
+                                             Color="Color.Warning"
+                                             CheckedIcon="@Icons.Material.Filled.Favorite"
+                                             UncheckedIcon="@Icons.Material.Filled.FavoriteBorder">
+                                </MudCheckBox>
+                            }
+
+                            @if (AuthService.EsEmpleado())
+                            {
+                                <div>
+                                    <MudIconButton OnClick="(() => UpdateLibro(libro.Id))"
+                                                   Icon="@Icons.Material.Filled.Edit"
+                                                   Color="Color.Primary"
+                                                   Size="Size.Small" />
+                                    <MudIconButton OnClick="(() => Delete(libro.Id))"
+                                                   Icon="@Icons.Material.Filled.Delete"
+                                                   Color="Color.Error"
+                                                   Size="Size.Small" />
+                                </div>
+                            }
+                        </MudCardActions>
+                    </MudCard>
+                </MudItem>
+            }
+        </MudGrid>
     }
-</MudGrid>
+    else
+    {
+        <MudAlert Severity="Severity.Warning" Class="mt-4">
+            No se encontraron libros que coincidan con la búsqueda.
+        </MudAlert>
+    }
+
+
+    <MudContainer Class="mt-8 mb-4">
+        <MudPagination Count="@TotalPaginas"
+                       SelectedChanged="PaginaSeleccionadaCambiada"
+                       Size="Size.Large"
+                       Color="Color.Primary"
+                       Class="d-flex justify-center" />
+    </MudContainer>
+
+</MudCard>
+
+<style>
+    .hover-shadow-lg:hover {
+        box-shadow: 0 10px 15px rgba(0, 0, 0, 0.2);
+        transition: box-shadow 0.3s ease-in-out;
+    }
+
+    .hover-scale {
+        transform: scale(1);
+    }
+
+        .hover-scale:hover {
+            transform: scale(1.03);
+        }
+</style>
+
 
 @code {
     public List<Libro_DTO> libros = new List<Libro_DTO>();
@@ -89,9 +170,41 @@
     public string buscar = "";
     private List<int> librosFavoritos = new List<int>();
 
-    protected override async Task OnInitializedAsync()
+
+    private int _paginaActual = 1;
+    private const int LibrosPorPagina = 12;
+    private int TotalPaginas => (int)Math.Ceiling((double)libros.Count / LibrosPorPagina);
+
+    private async Task CargarTodosLosLibros()
     {
         libros = await Http.GetFromJsonAsync<List<Libro_DTO>>("api/libro/GetLibros");
+        _paginaActual = 1;
+
+        buscar = "";
+    }
+
+    private IEnumerable<Libro_DTO> LibrosPaginados
+    {
+        get
+        {
+            return libros.Skip((_paginaActual - 1) * LibrosPorPagina).Take(LibrosPorPagina);
+        }
+    }
+
+
+    private void PaginaSeleccionadaCambiada(int pagina)
+    {
+        _paginaActual = pagina;
+        StateHasChanged();
+    }
+
+
+
+    protected override async Task OnInitializedAsync()
+    {
+
+        // 1. Llamar al método reutilizable
+        await CargarTodosLosLibros();
         await GetAutores();
 
         if (AuthService.EstaAutenticado)
@@ -185,6 +298,11 @@
         if (response.IsSuccessStatusCode)
         {
             libros.RemoveAll(l => l.Id == Id);
+            // Reiniciar a la primera página si la actual está vacía
+            if (!LibrosPaginados.Any() && _paginaActual > 1)
+            {
+                _paginaActual--;
+            }
             StateHasChanged();
         }
         else
@@ -224,19 +342,34 @@
     {
         try
         {
+            
             var response = await Http.GetFromJsonAsync<List<Libro_DTO>>($"api/libro/BuscarLibro/{buscar}");
             if (response.Any())
             {
                 libros = response;
+                _paginaActual = 1;
             }
             else
             {
                 libros = new List<Libro_DTO>();
             }
+            StateHasChanged();
         }
         catch (Exception exception)
         {
             Console.WriteLine($"Mensaje error {exception}");
         }
     }
+    public async Task Volver()
+    {
+        
+        await CargarTodosLosLibros();
+        StateHasChanged();
+    }
+    private async Task RestablecerBusqueda()
+    {
+        buscar = "";
+        await GetBuscarLibro(); // Ejecuta la búsqueda con string vacío para recargar todos los libros
+    }
+        
 }

@@ -6,84 +6,121 @@
 @inject NavigationManager navegar
 @inject IAuthService AuthService
 
-<MudGrid AlignItems="AlignItems.Center">
-    <MudItem xs="10" Class="d-flex justify-center">
-        <MudText Typo="Typo.h4" Align="Align.Center">Lista de Autores</MudText>
-    </MudItem>
+<MudCard Elevation="10" Class="pa-4 my-8 rounded-lg">
+    <MudCardHeader>
+        <CardHeaderContent>
+            <MudGrid Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+                <MudItem xs="6">
+                    <MudButton Icon="@Icons.Material.Filled.ArrowBack"
+                               Variant="Variant.Outlined"
+                               Color="Color.Dark"
+                               OnClick="Volver">
+                        Volver
+                    </MudButton>
+                </MudItem>
+                <MudItem xs="6" Class="d-flex justify-end">
+                    <MudText Typo="Typo.h4" Color="Color.Primary">
+                        📚 Nuestros Autores
+                    </MudText>
+                </MudItem>
+            </MudGrid>
+        </CardHeaderContent>
+    </MudCardHeader>
 
-    @* Solo empleados y admins pueden crear autores *@
-    @if (AuthService.EsEmpleado())
-    {
-        <MudItem xs="2" Class="d-flex justify-end">
-            <MudIconButton Icon="@Icons.Material.Filled.Add"
+    <MudCardContent>
+        <MudToolBar Class="mb-4 pa-0">
+            <MudTextField @bind-Value="buscar"
+                          Label="Buscar por Nombre"
+                          Variant="Variant.Text"
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.PersonSearch"
+                          Immediate="true"
+                          Clearable="true"
+                          OnClearButtonClick="RestablecerBusqueda"
+                          FullWidth="true"
+                          style="width:80%;" />
+            <MudButton Icon="@Icons.Material.Filled.Search"
+                       Variant="Variant.Filled"
+                       Color="Color.Tertiary"
+                       OnClick="GetBuscarAutores"
+                       Class="mx-2">
+                Buscar
+            </MudButton>
+
+            @if (AuthService.EsEmpleado())
+            {
+                <MudButton Icon="@Icons.Material.Filled.Add"
                            Variant="Variant.Filled"
                            Color="Color.Secondary"
-                           OnClick="(() => CrearAutor(NuevoAutor))" />
-        </MudItem>
-    }
+                           OnClick="(() => CrearAutor(NuevoAutor))">
+                    Nuevo
+                </MudButton>
+            }
+        </MudToolBar>
 
-    <MudToolBar>
-        <MudTextField @bind-Value="buscar"
-                      Label="Nombre del Autor"
-                      Variant="Variant.Outlined"
-                      FullWidth="true"
-                      style="width:95%" />
-        <MudButton Icon="@Icons.Material.Filled.Search"
-                   Variant="Variant.Filled"
-                   Color="Color.Primary"
-                   OnClick="GetBuscarAutores">
-            Buscar
-        </MudButton>
-    </MudToolBar>
-</MudGrid>
-<br />
-<br />
-<MudTable Items="@autors"
-          Hover="true"
-          Breakpoint="Breakpoint.Sm"
-          Class="border-x-4 border-solid mud-border-primary pa-4"
-          Square="true">
-    <HeaderContent>
-        <MudTh>ID</MudTh>
-        <MudTh>Nombre</MudTh>
-        <MudTh>Biografia</MudTh>
-        @if (AuthService.EsEmpleado())
+        <MudDivider Class="my-4" />
+
+        @if (AutoresPaginados.Any())
         {
-            <MudTh>Accion</MudTh>
+            <MudGrid Justify="Justify.FlexStart" Spacing="3">
+                @foreach (var autor in AutoresPaginados)
+                {
+                    <MudItem xs="12" sm="6" md="4" lg="3">
+                        <MudCard Outlined="true" Class="author-card">
+                            <MudCardHeader>
+                                <CardHeaderAvatar>
+                                    <MudAvatar Color="Color.Primary" Variant="Variant.Filled">@autor.Nombre.Substring(0, 1)</MudAvatar>
+                                </CardHeaderAvatar>
+                                <CardHeaderContent>
+                                    <MudText Typo="Typo.h6">@autor.Nombre</MudText>
+                                    <MudText Typo="Typo.subtitle2" Color="Color.Secondary">ID: @autor.Id</MudText>
+                                </CardHeaderContent>
+                            </MudCardHeader>
+                            <MudCardContent>
+                                <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                                    <MudLink Href="@autor.UrlBiografia" Target="_blank">
+                                        Ver Biografía <MudIcon Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small" />
+                                    </MudLink>
+                                </MudText>
+                            </MudCardContent>
+                            <MudCardActions Class="d-flex justify-end">
+                                @if (AuthService.EsEmpleado())
+                                {
+                                    <MudIconButton OnClick="(() => UpdateAutor(autor.Id))"
+                                                   Icon="@Icons.Material.Filled.Edit"
+                                                   Color="Color.Primary"
+                                                   Size="Size.Small" />
+                                }
+                                @if (AuthService.EsAdmin())
+                                {
+                                    <MudIconButton OnClick="(() => Delete(autor.Id))"
+                                                   Icon="@Icons.Material.Filled.Delete"
+                                                   Color="Color.Error"
+                                                   Size="Size.Small" />
+                                }
+                            </MudCardActions>
+                        </MudCard>
+                    </MudItem>
+                }
+            </MudGrid>
         }
-        
-    </HeaderContent>
-    <RowTemplate>
-        <MudTd DataLabel="ID">@context.Id</MudTd>
-        <MudTd DataLabel="Nombre">@context.Nombre</MudTd>
-        <MudTd DataLabel="Biografia">
-            <MudNavLink   Href="@context.UrlBiografia" Icon="@Icons.Material.Filled.Article"></MudNavLink>
-        </MudTd>
-        @if (AuthService.EsAdmin())
+        else
         {
-            <MudTd DataLabel="Delete">
-                <MudIconButton OnClick="(() => Delete(context.Id))"
-                               Icon="@Icons.Material.Filled.Delete"
-                               Color="Color.Error">
-                </MudIconButton>
-                
-            </MudTd>
+            <MudAlert Severity="Severity.Info" Class="mt-4">
+                No se encontraron autores. Intenta otra búsqueda o crea uno nuevo.
+            </MudAlert>
         }
 
-        @if(AuthService.EsEmpleado())
-        {
-            <MudTd>
-                <MudIconButton OnClick="(() => UpdateAutor(context.Id))"
-                               Icon="@Icons.Material.Filled.Edit"
-                               Color="Color.Primary">
-                </MudIconButton>
-            </MudTd>
-        }
-    </RowTemplate>
-    <PagerContent>
-        <MudTablePager PageSizeOptions="new int[] { 5, 10, 25, 50, 100 }" />
-    </PagerContent>
-</MudTable>
+    </MudCardContent>
+
+    <MudCardActions Class="d-flex justify-center">
+        <MudPagination Count="@TotalPaginas"
+                       SelectedChanged="PaginaSeleccionadaCambiada"
+                       Size="Size.Large"
+                       Color="Color.Primary"
+                       Class="py-4" />
+    </MudCardActions>
+</MudCard>
 
 @code {
     private bool _dense = false;
@@ -93,48 +130,96 @@
     public Autor_DTO NuevoAutor { get; set; } = new Autor_DTO();
     public Autor_DTO BuscarAutor { get; set; } = new Autor_DTO();
     public string buscar = "";
+    private int _paginaActual = 1;
+    private const int AutoresPorPagina = 12;
+    private int TotalPaginas => (int)Math.Ceiling((double)autors.Count / AutoresPorPagina);
 
+    private async Task CargarAutores()
+    {
+        autors = await Http.GetFromJsonAsync<List<Autor_DTO>>("api/autor/GetAutores");
+
+
+        buscar = "";
+    }
+    // Propiedad calculada para obtener los autores de la página actual
+    private IEnumerable<Autor_DTO> AutoresPaginados
+    {
+        get
+        {
+            return autors.Skip((_paginaActual - 1) * AutoresPorPagina).Take(AutoresPorPagina);
+        }
+    }
+
+    // --- Métodos de Paginación ---
+    private void PaginaSeleccionadaCambiada(int pagina)
+    {
+        _paginaActual = pagina;
+        StateHasChanged();
+    }
     protected override async Task OnInitializedAsync()
     {
+        await CargarAutores();
         await GetAutores();
     }
 
     public async Task GetAutores()
     {
         autors = await Http.GetFromJsonAsync<List<Autor_DTO>>("api/autor/GetAutores");
+        // Asegurar que la paginación esté en la página 1 después de cargar
+        _paginaActual = 1;
     }
 
     public async Task GetBuscarAutores()
     {
         try
         {
+            if (string.IsNullOrWhiteSpace(buscar))
+            {
+                await GetAutores(); // Si la búsqueda está vacía, muestra todos.
+                return;
+            }
+
             var response = await Http.GetFromJsonAsync<List<Autor_DTO>>($"api/autor/BuscarAutor/{buscar}");
-            if (response.Any())
-            {
-                autors = response;
-            }
-            else
-            {
-                autors = new List<Autor_DTO>();
-            }
+            autors = response ?? new List<Autor_DTO>();
+            _paginaActual = 1; // Reiniciar a la primera página de resultados
+            StateHasChanged();
         }
         catch (Exception exception)
         {
             Console.WriteLine($"Mensaje error {exception}");
         }
     }
+    // Nuevo método para restablecer la búsqueda
+    private async Task RestablecerBusqueda()
+    {
+        buscar = "";
+        await GetAutores();
+    }
 
     public async Task Delete(int Id)
     {
-        if (!AuthService.EsEmpleado())
+        if (!AuthService.EsAdmin()) // Solo Admin puede eliminar
         {
-            Console.WriteLine("No tienes permisos para eliminar autores");
+            Console.WriteLine("No tienes permisos de administrador para eliminar autores");
             return;
         }
 
-        var autor = await Http.DeleteFromJsonAsync<Autor_DTO>($"api/autor/Borrar/{Id}");
-        await GetAutores();
-        StateHasChanged();
+        var response = await Http.DeleteAsync($"api/autor/Borrar/{Id}");
+        if (response.IsSuccessStatusCode)
+        {
+            // Remover el autor localmente y actualizar la paginación
+            autors.RemoveAll(a => a.Id == Id);
+            // Si la página actual queda vacía, retroceder una página
+            if (!AutoresPaginados.Any() && _paginaActual > 1)
+            {
+                _paginaActual--;
+            }
+            StateHasChanged();
+        }
+        else
+        {
+            Console.WriteLine($"Error al eliminar el autor: {response.ReasonPhrase}");
+        }
     }
 
     public async Task UpdateAutor(int Id)
@@ -161,6 +246,12 @@
     public async Task IrBiografia(int id)
     {
         navegar.NavigateTo($"/BiografiaAutor/{id}");
+    }
+    public async Task Volver()
+    {
+
+        await CargarAutores();
+        StateHasChanged();
     }
  
 }
