@@ -1,54 +1,129 @@
 ﻿@page "/descripcionlibro"
 @page "/descripcionlibro/{Id:int}"
+@using BlazorCTH.Client.Services
 @using BlazorCTH.Shared
 @using BlazorCTH.Shared.DTOS
 @inject HttpClient Http
 @inject NavigationManager navegar
+@inject IAuthService AuthService
 
+<MudContainer MaxWidth="MaxWidth.Large" Class="py-8">
 
-<MudCard Elevation="25" Style="max-width: 900px; margin: 20px auto; border-radius: 12px;">
-    <MudGrid Spacing="0">
-        <MudItem xs="12" sm="5" Class="d-flex justify-center py-6 px-4">
-            <MudCardMedia Image="@DetallesLibro.UrlPortada"
-                          Style="width: 100%; max-width: 300px; height: 450px; object-fit: cover; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);" />
-        </MudItem>
+    <div class="d-flex justify-end mb-6 gap-4">
+        @if(AuthService.TieneRol("Cliente"))
+        {
+            <MudButton OnClick="VolverAFavoritos"
+                   Variant="Variant.Filled"
+                   Color="Color.Warning"
+                   StartIcon="@Icons.Material.Filled.Favorite"
+                   Style="min-width: 180px;">
+            Mis Favoritos
+           </MudButton>
+        }
+        
+        <MudButton OnClick="VolverABiblioteca"
+                   Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.MenuBook"
+                   Style="min-width: 180px;">
+            Volver a la Biblioteca
+        </MudButton>
+    </div>
 
-        <MudItem xs="12" sm="7" Class="pa-6">
-            <MudText Typo="Typo.h3" Color="Color.Primary" Class="mb-2">
-                @DetallesLibro.Nombre
-            </MudText>
+    <MudCard Elevation="25" Style="border-radius: 12px; overflow: hidden;">
+        <MudGrid Spacing="0">
 
-            <MudText Typo="Typo.subtitle1" Class="mb-4 d-flex align-center gap-1" Style="font-style: italic;">
-                <MudIcon Icon="@Icons.Material.Filled.Person" Size="Size.Small" />
-                Por: @DetallesLibro.NombreAutor
-            </MudText>
+            <MudItem xs="12" sm="5" Class="d-flex justify-center align-center py-6 px-4 book-cover-shadow">
+                <MudCardMedia Image="@DetallesLibro.UrlPortada"
+                              Style="width: 100%; max-width: 300px; height: 450px; object-fit: cover; border-radius: 8px; transition: transform 0.3s;"
+                              Class="hover-zoom" />
+            </MudItem>
 
-            <MudDivider Class="my-4" />
+            <MudItem xs="12" sm="7" Class="pa-6">
 
-            <MudText Typo="Typo.h6" Class="mb-2">
-                Breve Descripcion
-            </MudText>
-            <MudText Typo="Typo.body1" Style="text-align: justify; color: var(--mud-palette-text-secondary);">
-                @DetallesLibro.Descripcion
-            </MudText>
+                <MudText Typo="Typo.h3" Color="Color.Primary" Class="mb-2 font-weight-bold">
+                    @DetallesLibro.Nombre
+                </MudText>
 
-        </MudItem>
-    </MudGrid>
-</MudCard>
+                <MudText Typo="Typo.h5" Class="mb-4 d-flex align-center gap-2" Style="font-style: italic; color: var(--mud-palette-text-secondary);">
+                    <MudIcon Icon="@Icons.Material.Filled.PersonPin" Size="Size.Medium" Color="Color.Tertiary" />
+                    Por: @DetallesLibro.NombreAutor
+                </MudText>
+
+                <MudDivider Class="my-4" />
+
+                
+
+                <MudDivider Class="my-4" />
+
+                <MudText Typo="Typo.h5" Class="mb-3 d-flex align-center gap-2">
+                    <MudIcon Icon="@Icons.Material.Filled.Description" Color="Color.Primary" />
+                    Sinopsis
+                </MudText>
+                <MudText Typo="Typo.body1" Style="text-align: justify; line-height: 1.7; color: var(--mud-palette-text-secondary);">
+                    @DetallesLibro.Descripcion
+                </MudText>
+
+            </MudItem>
+        </MudGrid>
+    </MudCard>
+</MudContainer>
+
+<style>
+    .book-cover-shadow {
+        background: linear-gradient(to bottom right, #f8f9fa, #e9ecef);
+    }
+
+    .hover-zoom:hover {
+        transform: scale(1.05);
+    }
+</style>
+
 @code {
 
     [Parameter]
     public int Id { get; set; }
     public Libro_DTO DetallesLibro { get; set; } = new Libro_DTO();
+    private bool cargando = true;
 
     protected override async Task OnInitializedAsync()
     {
-        
-        await GetAutor(Id);
-    }
-    public async Task GetAutor(int idLibro)
-    {
-        DetallesLibro = await Http.GetFromJsonAsync<Libro_DTO>($"api/libro/GetLibro/{idLibro}");
+        await GetDetallesLibro(Id);
     }
 
+    public async Task GetDetallesLibro(int idLibro)
+    {
+        try
+        {
+            cargando = true;
+            DetallesLibro = await Http.GetFromJsonAsync<Libro_DTO>($"api/libro/GetLibro/{idLibro}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al obtener detalles del libro: {ex.Message}");
+            // Manejo de errores: redirigir o mostrar mensaje
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    // --- Nuevas Funciones de Navegación ---
+
+    /// <summary>
+    /// Vuelve a la lista de libros principal.
+    /// </summary>
+    private void VolverABiblioteca()
+    {
+        navegar.NavigateTo("/Libros");
+    }
+
+    /// <summary>
+    /// Vuelve a la página de favoritos del usuario.
+    /// </summary>
+    private void VolverAFavoritos()
+    {
+        navegar.NavigateTo("/MisFavoritos");
+    }
 }
