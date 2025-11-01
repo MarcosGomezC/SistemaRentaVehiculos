@@ -5,6 +5,7 @@
 @inject HttpClient Http
 @inject NavigationManager navegar
 @inject IAuthService AuthService
+@inject SweetAlertService Swal
 
 <MudCard Elevation="10" Class="pa-4 my-8 rounded-lg">
     <MudCardHeader>
@@ -204,22 +205,40 @@
             return;
         }
 
-        var response = await Http.DeleteAsync($"api/autor/Borrar/{Id}");
-        if (response.IsSuccessStatusCode)
+        try
         {
-            // Remover el autor localmente y actualizar la paginación
-            autors.RemoveAll(a => a.Id == Id);
-            // Si la página actual queda vacía, retroceder una página
-            if (!AutoresPaginados.Any() && _paginaActual > 1)
+
+            var confirmacion = await Swal.FireAsync(new SweetAlertOptions
             {
-                _paginaActual--;
+                Title = "¿Estás seguro?",
+                Text = "¡No podrás revertir esto!",
+                Icon = SweetAlertIcon.Warning,
+                ShowCancelButton = true,
+                ConfirmButtonText = "Sí, eliminarlo",
+                CancelButtonText = "Cancelar"
+            });
+            if(confirmacion.IsConfirmed)
+            {
+                var response = await Http.DeleteAsync($"api/autor/Borrar/{Id}");
+                if (response.IsSuccessStatusCode)
+                {
+                    // Remover el autor localmente y actualizar la paginación
+                    autors.RemoveAll(a => a.Id == Id);
+                    // Si la página actual queda vacía, retroceder una página
+                    if (!AutoresPaginados.Any() && _paginaActual > 1)
+                    {
+                        _paginaActual--;
+                    }
+                    StateHasChanged();
+                }
             }
-            StateHasChanged();
         }
-        else
+        catch (Exception ex)
         {
-            Console.WriteLine($"Error al eliminar el autor: {response.ReasonPhrase}");
+            await Swal.FireAsync("Error de Conexión", $"Ocurrió un error inesperado: {ex.Message}", SweetAlertIcon.Error);
         }
+
+        
     }
 
     public async Task UpdateAutor(int Id)

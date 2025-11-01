@@ -5,6 +5,7 @@
 @inject HttpClient Http
 @inject NavigationManager navegar
 @inject IAuthService AuthService
+@inject SweetAlertService Swal
 
 <MudCard Elevation="12" Class="pa-6 mt-6 rounded-xl">
 
@@ -294,21 +295,40 @@
             return;
         }
 
-        var response = await Http.DeleteAsync($"api/libro/Borrar/{Id}");
-        if (response.IsSuccessStatusCode)
+        try
         {
-            libros.RemoveAll(l => l.Id == Id);
-            // Reiniciar a la primera página si la actual está vacía
-            if (!LibrosPaginados.Any() && _paginaActual > 1)
+
+            var confirmacion = await Swal.FireAsync(new SweetAlertOptions
+                {
+                    Title = "¿Estás seguro?",
+                    Text = "¡No podrás revertir esto!",
+                    Icon = SweetAlertIcon.Warning,
+                    ShowCancelButton = true,
+                    ConfirmButtonText = "Sí, eliminarlo",
+                    CancelButtonText = "Cancelar"
+                });
+            if (confirmacion.IsConfirmed)
             {
-                _paginaActual--;
+                var response = await Http.DeleteAsync($"api/libro/Borrar/{Id}");
+                if (response.IsSuccessStatusCode)
+                {
+                    libros.RemoveAll(l => l.Id == Id);
+                    // Reiniciar a la primera página si la actual está vacía
+                    if (!LibrosPaginados.Any() && _paginaActual > 1)
+                    {
+                        _paginaActual--;
+                    }
+                    StateHasChanged();
+                }
             }
-            StateHasChanged();
+            
         }
-        else
+        catch (Exception ex)
         {
-            Console.WriteLine("Error al eliminar el libro");
+            await Swal.FireAsync("Error de Conexión", $"Ocurrió un error inesperado: {ex.Message}", SweetAlertIcon.Error);
         }
+
+        
     }
 
     public async Task UpdateLibro(int Id)

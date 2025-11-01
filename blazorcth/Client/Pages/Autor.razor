@@ -5,58 +5,86 @@
 @inject HttpClient Http
 @inject NavigationManager navegar
 @inject IAuthService AuthService
-
+@inject SweetAlertService Swal 
 @if (!AuthService.EsEmpleado())
 {
-    <MudAlert Severity="Severity.Warning" Class="my-4">
-        <MudText Typo="Typo.h6">Acceso Denegado</MudText>
-        <MudText>No tienes permisos para crear o editar autores.</MudText>
-        <MudButton Variant="Variant.Text" Color="Color.Primary" Href="/ListaAutores" Class="mt-2">
-            Volver a Lista de Autores
-        </MudButton>
-    </MudAlert>
+        <MudContainer MaxWidth="MaxWidth.Small" Class="py-8">
+            <MudAlert Severity="Severity.Warning" Elevation="10" Class="my-4 d-flex flex-column align-center pa-6">
+                <MudText Typo="Typo.h5" Color="Color.Warning" Class="mb-2">⚠️ Acceso Denegado</MudText>
+                <MudText Typo="Typo.body1" Class="text-center">No tienes los permisos necesarios para crear o editar autores. Contacta al administrador si crees que es un error.</MudText>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/ListaAutores" Class="mt-4" StartIcon="@Icons.Material.Filled.ArrowBack">
+                    Volver a Lista de Autores
+                </MudButton>
+            </MudAlert>
+        </MudContainer>
 }
 else
 {
-    <MudCard>
-        <MudCardContent>
-            <MudText Typo="Typo.h5">@((Id > 0) ? "Actualizar Autor" : "Crear Autor")</MudText>
-            <MudTextField @bind-Value="NuevoAutor.Nombre"
-                          Label="Nombre del Autor"
-                          Variant="Variant.Outlined"
-                          FullWidth="true"
-                          style="width:55%" />
-            <MudTextField @bind-Value="NuevoAutor.UrlBiografia"
-                          Label="URL Biografia"
-                          Variant="Variant.Outlined"
-                          FullWidth="true"
-                          style="width:55%" />
-        </MudCardContent>
-        <MudCardActions>
-            @if (Id > 0)
-            {
-                <MudButton Variant="Variant.Filled"
-                           Color="Color.Primary"
-                           OnClick="(() => UpdateAutor(NuevoAutor))">
-                    Actualizar
-                </MudButton>
-            }
-            else
-            {
-                <MudButton Variant="Variant.Filled"
-                           Color="Color.Primary"
-                           OnClick="(() => CrearAutor(NuevoAutor))"
-                           StartIcon="@Icons.Material.Filled.Add">
-                    Agregar Autor
-                </MudButton>
-            }
-            <MudButton Variant="Variant.Text"
-                       Color="Color.Error"
-                       Href="/ListaAutores">
-                Cancelar
-            </MudButton>
-        </MudCardActions>
-    </MudCard>
+        <MudContainer MaxWidth="MaxWidth.Small" Class="py-8">
+            <MudCard Elevation="15" Class="pa-4 rounded-xl">
+                <MudCardHeader>
+                    <CardHeaderContent>
+                        <MudText Typo="Typo.h4" Color="Color.Primary" Class="font-weight-bold">
+                            @(Id > 0 ? "✏️ Actualizar Autor" : "👤 Crear Nuevo Autor")
+                        </MudText>
+                    </CardHeaderContent>
+                </MudCardHeader>
+
+                <MudCardContent>
+                    <MudGrid>
+                        <MudItem xs="12">
+                            <MudTextField @bind-Value="NuevoAutor.Nombre"
+                                          Label="Nombre Completo del Autor"
+                                          Variant="Variant.Outlined"
+                                          FullWidth="true"
+                                          Required="true"
+                                          Immediate="true"
+                                          Clearable="true"
+                                          Placeholder="Ej: Gabriel García Márquez" />
+                        </MudItem>
+                        <MudItem xs="12">
+                            <MudTextField @bind-Value="NuevoAutor.UrlBiografia"
+                                          Label="URL de Biografía"
+                                          Variant="Variant.Outlined"
+                                          FullWidth="true"
+                                          Required="true"
+                                          Clearable="true"
+                                          Placeholder="Ej: https://es.wikipedia.org/wiki/Orhan_Pamuk" />
+                        </MudItem>
+                    </MudGrid>
+                </MudCardContent>
+
+                    <MudCardActions Class="mt-6 d-flex justify-space-between">
+                    <MudButton Variant="Variant.Text"
+                               Color="Color.Error"
+                               Href="/ListaAutores"
+                               StartIcon="@Icons.Material.Filled.ArrowBack">
+                        Cancelar y Volver
+                    </MudButton>
+
+                    @if (Id > 0)
+                    {
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Secondary"
+                                       OnClick="(() => UpdateAutor(NuevoAutor))"
+                                       StartIcon="@Icons.Material.Filled.Save"
+                                       Size="Size.Large">
+                                Guardar Cambios
+                            </MudButton>
+                    }
+                    else
+                    {
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Primary"
+                                       OnClick="(() => CrearAutor(NuevoAutor))"
+                                       StartIcon="@Icons.Material.Filled.Add"
+                                       Size="Size.Large">
+                                Crear Autor
+                            </MudButton>
+                    }
+                </MudCardActions>
+            </MudCard>
+        </MudContainer>
 }
 
 @code {
@@ -66,7 +94,6 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        // Redirigir si no tiene permisos
         if (!AuthService.EsEmpleado())
         {
             return;
@@ -83,63 +110,113 @@ else
         try
         {
             NuevoAutor = await Http.GetFromJsonAsync<Autor_DTO>($"api/autor/GetAutorLibros/{Id}");
+            if (NuevoAutor == null)
+            {
+                await Swal.FireAsync("Error", "Autor no encontrado para edición.", SweetAlertIcon.Error);
+                navegar.NavigateTo("/ListaAutores");
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error al obtener autor: {ex.Message}");
+            await Swal.FireAsync("Error de Conexión", $"No se pudo cargar el autor: {ex.Message}", SweetAlertIcon.Error);
         }
     }
 
+    // --- FUNCIÓN DE CREACIÓN CON SWEETALERT2 ---
     public async Task CrearAutor(Autor_DTO autor)
     {
-        if (!AuthService.EsEmpleado())
+        if (!AuthService.EsEmpleado()) return;
+
+        // 1. Validación de campos básicos
+        if (string.IsNullOrWhiteSpace(autor.Nombre))
         {
-            Console.WriteLine("No tienes permisos para crear autores");
+            await Swal.FireAsync("Campo Obligatorio", "El Nombre del Autor no puede estar vacío.", SweetAlertIcon.Warning);
             return;
         }
 
-        try
+        // 2. Diálogo de confirmación antes de enviar
+        var confirmacion = await Swal.FireAsync(new SweetAlertOptions
         {
-            var response = await Http.PostAsJsonAsync("api/autor/Crear", autor);
-            if (response.IsSuccessStatusCode)
-            {
-                Console.WriteLine("Autor creado");
-                navegar.NavigateTo($"/ListaAutores");
-            }
-            else
-            {
-                Console.WriteLine("Error al crear autor");
-            }
-        }
-        catch (Exception ex)
+            Title = "¿Confirmar Creación?",
+            Text = $"¿Deseas registrar al autor '{autor.Nombre}'?",
+            Icon = SweetAlertIcon.Question,
+            ShowCancelButton = true,
+            ConfirmButtonText = "Sí, crear",
+            CancelButtonText = "Cancelar"
+        });
+
+        if (confirmacion.IsConfirmed)
         {
-            Console.WriteLine($"Error al crear autor: {ex.Message}");
+            try
+            {
+                var response = await Http.PostAsJsonAsync("api/autor/Crear", autor);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    // 3. Alerta de éxito
+                    await Swal.FireAsync("¡Creación Exitosa!", "El autor ha sido creado correctamente.", SweetAlertIcon.Success);
+                    navegar.NavigateTo($"/ListaAutores");
+                }
+                else
+                {
+                    // 3. Alerta de error del servidor
+                    var errorMessage = await response.Content.ReadAsStringAsync();
+                    await Swal.FireAsync("Error al Crear", $"Fallo al crear el autor. Detalles: {errorMessage}", SweetAlertIcon.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                await Swal.FireAsync("Error de Conexión", $"Ocurrió un error inesperado: {ex.Message}", SweetAlertIcon.Error);
+            }
         }
     }
 
+    // --- FUNCIÓN DE ACTUALIZACIÓN CON SWEETALERT2 ---
     public async Task UpdateAutor(Autor_DTO autor)
     {
-        if (!AuthService.EsEmpleado())
+        if (!AuthService.EsEmpleado()) return;
+
+        // 1. Validación de campos básicos
+        if (string.IsNullOrWhiteSpace(autor.Nombre))
         {
-            Console.WriteLine("No tienes permisos para actualizar autores");
+            await Swal.FireAsync("Campo Obligatorio", "El Nombre del Autor no puede estar vacío.", SweetAlertIcon.Warning);
             return;
         }
 
-        try
+        // 2. Diálogo de confirmación antes de enviar
+        var confirmacion = await Swal.FireAsync(new SweetAlertOptions
         {
-            var response = await Http.PutAsJsonAsync<Autor_DTO>($"api/autor/Actualizar/{Id}", autor);
-            if (response.IsSuccessStatusCode)
-            {
-                navegar.NavigateTo($"/ListaAutores");
-            }
-            else
-            {
-                Console.WriteLine("Error al actualizar autor");
-            }
-        }
-        catch (Exception ex)
+            Title = "¿Confirmar Actualización?",
+            Text = $"¿Estás seguro de guardar los cambios para '{autor.Nombre}'?",
+            Icon = SweetAlertIcon.Question,
+            ShowCancelButton = true,
+            ConfirmButtonText = "Sí, actualizar",
+            CancelButtonText = "Cancelar"
+        });
+
+        if (confirmacion.IsConfirmed)
         {
-            Console.WriteLine($"Error al actualizar autor: {ex.Message}");
+            try
+            {
+                var response = await Http.PutAsJsonAsync<Autor_DTO>($"api/autor/Actualizar/{Id}", autor);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    // 3. Alerta de éxito
+                    await Swal.FireAsync("¡Actualizado!", "Los cambios se guardaron con éxito.", SweetAlertIcon.Success);
+                    navegar.NavigateTo($"/ListaAutores");
+                }
+                else
+                {
+                    // 3. Alerta de error del servidor
+                    var errorMessage = await response.Content.ReadAsStringAsync();
+                    await Swal.FireAsync("Error al Actualizar", $"Fallo al guardar los cambios. Detalles: {errorMessage}", SweetAlertIcon.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                await Swal.FireAsync("Error de Conexión", $"Ocurrió un error inesperado: {ex.Message}", SweetAlertIcon.Error);
+            }
         }
     }
 }

@@ -4,72 +4,98 @@
 @inject HttpClient Http
 @inject IAuthService AuthService
 @inject NavigationManager navegar
+@inject SweetAlertService Swal // <-- INYECTAR SWEETALERT
 
-<MudText Typo="Typo.h4" Class="mb-4">Gestión de Usuarios</MudText>
+<MudContainer MaxWidth="MaxWidth.Large" Class="py-8">
+    <MudText Typo="Typo.h4" Class="mb-4 font-weight-bold" Color="Color.Primary">
+        ⚙️ Gestión de Usuarios
+    </MudText>
 
-@if (!AuthService.EsEmpleado())
-{
-    <MudAlert Severity="Severity.Warning">
-        No tienes permisos para acceder a esta página.
-    </MudAlert>
-    return;
-}
+    @if (!AuthService.EsEmpleado())
+    {
+            <MudAlert Severity="Severity.Warning" Elevation="4">
+                ⚠️ No tienes permisos para acceder a esta página.
+            </MudAlert>
+            return;
+    }
 
-@if (cargando)
-{
-    <MudProgressCircular Indeterminate="true" />
-}
-else
-{
-    <MudTable Items="@usuarios" Hover="true" Breakpoint="Breakpoint.Sm" Dense="true">
-        <HeaderContent>
-            <MudTh>ID</MudTh>
-            <MudTh>Usuario</MudTh>
-            <MudTh>Email</MudTh>
-            <MudTh>Rol</MudTh>
-            <MudTh>Fecha Creación</MudTh>
-            <MudTh>Estado</MudTh>
-            @if (AuthService.EsAdmin())
-            {
-                <MudTh>Acciones</MudTh>
-            }
-        </HeaderContent>
-        <RowTemplate>
-            <MudTd DataLabel="ID">@context.Id</MudTd>
-            <MudTd DataLabel="Usuario">@context.NombreUsuario</MudTd>
-            <MudTd DataLabel="Email">@context.Email</MudTd>
-            <MudTd DataLabel="Rol">
-                <MudChip T="string" Color="GetColorPorRol(context.Rol)" Size="Size.Small">
-                    @context.Rol
-                </MudChip>
-            </MudTd>
-            <MudTd DataLabel="Fecha">@context.FechaCreacion.ToShortDateString()</MudTd>
-            <MudTd DataLabel="Estado">
-                @if (context.Activo)
-                {
-                    <MudChip T="string" Color="Color.Success" Size="Size.Small">Activo</MudChip>
-                }
-                else
-                {
-                    <MudChip T="string" Color="Color.Error" Size="Size.Small">Inactivo</MudChip>
-                }
-            </MudTd>
-            @if (AuthService.EsAdmin())
-            {
-                <MudTd DataLabel="Acciones">
-                    <MudIconButton Icon="@Icons.Material.Filled.Delete" 
-                                   Color="Color.Error" 
-                                   Size="Size.Small"
-                                   OnClick="@(() => EliminarUsuario(context.Id))" />
-                </MudTd>
-            }
-        </RowTemplate>
-    </MudTable>
-}
+    @if (cargando)
+    {
+            <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+    }
+    else
+    {
+            <MudTable Items="@usuarios"
+                      Hover="true"
+                      Breakpoint="Breakpoint.Sm"
+                      Dense="true"
+                      Elevation="10"
+                      FixedHeader="true"
+                      Height="500px">
+
+                <ToolBarContent>
+                    <MudText Typo="Typo.h6">Lista de Usuarios del Sistema (@usuarios.Count)</MudText>
+                    <MudSpacer />
+                    <MudTextField T="string" Placeholder="Buscar Usuario..." Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" Class="mt-0"></MudTextField>
+                </ToolBarContent>
+
+                <HeaderContent>
+                    <MudTh>ID</MudTh>
+                    <MudTh>Usuario</MudTh>
+                    <MudTh>Email</MudTh>
+                    <MudTh>Rol</MudTh>
+                    <MudTh>Fecha Creación</MudTh>
+                    <MudTh>Estado</MudTh>
+                    @if (AuthService.EsAdmin())
+                    {
+                            <MudTh Style="width:100px; text-align:center;">Acciones</MudTh>
+                    }
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="ID">@context.Id</MudTd>
+                    <MudTd DataLabel="Usuario">@context.NombreUsuario</MudTd>
+                    <MudTd DataLabel="Email">@context.Email</MudTd>
+                    <MudTd DataLabel="Rol">
+                        <MudChip T="string" Color="GetColorPorRol(context.Rol)" Size="Size.Small" Style="min-width: 80px; justify-content: center;">
+                            @context.Rol
+                        </MudChip>
+                    </MudTd>
+                    <MudTd DataLabel="Fecha">@context.FechaCreacion.ToShortDateString()</MudTd>
+                    <MudTd DataLabel="Estado">
+                        @if (context.Activo)
+                        {
+                                <MudChip T="string" Color="Color.Success" Size="Size.Small">✅ Activo</MudChip>
+                        }
+                        else
+                        {
+                                <MudChip T="string" Color="Color.Error" Size="Size.Small">🚫 Inactivo</MudChip>
+                        }
+                    </MudTd>
+                    @if (AuthService.EsAdmin())
+                    {
+                            <MudTd Style="width:100px; text-align:center;" DataLabel="Acciones" >
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                               Color="Color.Error"
+                                               Size="Size.Small"
+                                               Title="Eliminar Usuario"
+                                               OnClick="@(() => EliminarUsuario(context.Id, context.NombreUsuario))" />
+                            </MudTd>
+                    }
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText>No se encontraron usuarios.</MudText>
+                </NoRecordsContent>
+                <LoadingContent>
+                    <MudText>Cargando Usuarios...</MudText>
+                </LoadingContent>
+            </MudTable>
+    }
+</MudContainer>
 
 @code {
     private List<Usuario_DTO> usuarios = new List<Usuario_DTO>();
     private bool cargando = true;
+
 
     protected override async Task OnInitializedAsync()
     {
@@ -87,11 +113,21 @@ else
         try
         {
             cargando = true;
-            usuarios = await Http.GetFromJsonAsync<List<Usuario_DTO>>("api/usuario/GetUsuarios");
+            // Solo Administradores ven la lista completa
+            if (AuthService.EsAdmin())
+            {
+                usuarios = await Http.GetFromJsonAsync<List<Usuario_DTO>>("api/usuario/GetUsuarios");
+            }
+            else
+            {
+                // Si es solo Empleado, podría ver solo su propio perfil o una lista filtrada.
+                usuarios = new List<Usuario_DTO>();
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error al cargar usuarios: {ex.Message}");
+            // Usar SweetAlert para errores de carga
+            await Swal.FireAsync("Error de Carga", $"No se pudieron cargar los usuarios: {ex.Message}", SweetAlertIcon.Error);
         }
         finally
         {
@@ -99,27 +135,52 @@ else
         }
     }
 
-    private async Task EliminarUsuario(int id)
+    // --- NUEVO: FUNCIÓN PARA CONFIRMAR Y ELIMINAR CON SWEETALERT2 ---
+    private async Task EliminarUsuario(int id, string nombreUsuario)
     {
-        if (!AuthService.EsAdmin())
-        {
-            return;
-        }
+        if (!AuthService.EsAdmin()) return;
 
-        try
+        // 1. Diálogo de confirmación
+        var confirmacion = await Swal.FireAsync(new SweetAlertOptions
         {
-            var response = await Http.DeleteAsync($"api/usuario/Borrar/{id}");
-            if (response.IsSuccessStatusCode)
+            Title = "¿Estás Absolutamente Seguro?",
+            Text = $"Esta acción eliminará permanentemente al usuario '{nombreUsuario}'. ¡No se puede revertir!",
+            Icon = SweetAlertIcon.Warning,
+            ShowCancelButton = true,
+            ConfirmButtonText = "Sí, ¡Eliminar!",
+            CancelButtonText = "Cancelar",
+            CustomClass = new SweetAlertCustomClass { ConfirmButton = "btn btn-danger" } // Estilo para hacer el botón rojo
+        });
+
+        if (confirmacion.IsConfirmed)
+        {
+            try
             {
-                usuarios.RemoveAll(u => u.Id == id);
-                StateHasChanged();
+                // Lógica de eliminación (código original)
+                var response = await Http.DeleteAsync($"api/usuario/Borrar/{id}");
+
+                if (response.IsSuccessStatusCode)
+                {
+                    // 2. Éxito: Elimina de la lista local
+                    usuarios.RemoveAll(u => u.Id == id);
+                    await Swal.FireAsync("¡Eliminado!", $"El usuario '{nombreUsuario}' ha sido eliminado.", SweetAlertIcon.Success);
+                    StateHasChanged();
+                }
+                else
+                {
+                    // 2. Error: Lee el cuerpo de la respuesta si es posible
+                    var errorBody = await response.Content.ReadAsStringAsync();
+                    await Swal.FireAsync("Error", $"Fallo al eliminar el usuario. Detalles: {errorBody}", SweetAlertIcon.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                await Swal.FireAsync("Error", $"Error de conexión al intentar eliminar: {ex.Message}", SweetAlertIcon.Error);
             }
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error al eliminar usuario: {ex.Message}");
-        }
     }
+
+    
 
     private Color GetColorPorRol(string rol)
     {

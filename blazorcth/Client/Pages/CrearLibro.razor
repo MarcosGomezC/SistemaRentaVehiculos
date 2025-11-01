@@ -3,83 +3,276 @@
 @using BlazorCTH.Shared.DTOS
 @inject HttpClient Http
 @inject NavigationManager navegar
+@inject SweetAlertService Swal
 
+<MudContainer MaxWidth="MaxWidth.Small" Class="py-8">
+    <MudCard Elevation="15" Class="pa-6 rounded-xl">
+        <MudCardHeader>
+            <CardHeaderContent>
+                <MudText Typo="Typo.h4" Color="Color.Primary" Class="font-weight-bold">
+                    @(IdAutor > 0 ? "✏️ Editar Libro" : "➕ Crear Nuevo Libro")
+                </MudText>
+            </CardHeaderContent>
+        </MudCardHeader>
 
-<MudCard style="width:55%" Class="form-control border-1" >
-    <MudText Typo="Typo.h5">Crear Libro</MudText>
-    <MudForm >
-        <MudTextField @bind-Value="NuevoLibro.Nombre" Label="Nombre del Libro" Variant="Variant.Outlined"  />
-        <MudTextField @bind-Value="NuevoLibro.UrlPortada" Label="Url De La Portada" Variant="Variant.Outlined" />
-        <MudTextField @bind-Value="NuevoLibro.Descripcion" Label="Descripcion" Lines="3" MaxLines="50"/> 
-      
-       
-        <MudSelect  @bind-Value="NuevoLibro.IdAutor">
-            <MudSelectItem Value="0">Seleccionar Autor</MudSelectItem>
-            @foreach (var lista in autors)
-            {
-                <MudSelectItem Value="@lista.Id">@lista.Nombre</MudSelectItem>
-            }
-            </MudSelect>
-            @if(IdAutor >0 )
-            {
-                <MudCardActions>
-                <MudFab Variant="Variant.Filled" OnClick="(() => UpdateLibro(NuevoLibro))" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.Edit" Size="Size.Medium"></MudFab>
+        <MudCardContent>
+            <EditForm Model="@NuevoLibro"
+                      OnValidSubmit="ManejarGuardarLibro"
+                      OnInvalidSubmit="MostrarErroresDeValidacion">
+
+                <DataAnnotationsValidator />
+                <MudGrid Spacing="3">
+
+                    <MudItem xs="12">
+                        <MudTextField @bind-Value="NuevoLibro.Nombre"
+                                      Label="Título del Libro"
+                                      Variant="Variant.Outlined"
+                                      Required="true"
+                                      Placeholder="Ej: Cien años de soledad"
+                                      For="@(() => NuevoLibro.Nombre)" />
+                    </MudItem>
+
+                    <MudItem xs="12">
+                        <MudTextField @bind-Value="NuevoLibro.UrlPortada"
+                                      Label="URL de la Portada"
+                                      Required="true"
+                                      Variant="Variant.Outlined"
+                                      Placeholder="https://th.bing.com/th/id/OIP.mZ8lfUjtuU5CvVzBCcc...."
+                                      For="@(() => NuevoLibro.UrlPortada)" />
+                    </MudItem>
+
+                    <MudItem xs="12">
+                        <MudSelect T="int"
+                                   @bind-Value="NuevoLibro.IdAutor"
+                                   Label="Seleccionar Autor"
+                                   Variant="Variant.Outlined"
+                                   Required="true"
+                                   For="@(() => NuevoLibro.IdAutor)">
+                            <MudSelectItem Value="0">-- Seleccionar Autor --</MudSelectItem>
+                            @foreach (var lista in autors)
+                            {
+                                <MudSelectItem Value="@lista.Id">@lista.Nombre</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <ValidationMessage For="@(() => NuevoLibro.IdAutor)" />
+                    </MudItem>
+
+                    <MudItem xs="12">
+                        <MudTextField @bind-Value="NuevoLibro.Descripcion"
+                                      Label="Sinopsis "
+                                      Lines="4"
+                                      Variant="Variant.Outlined"
+                                      Required="true"
+                                      Placeholder="Descripcion"
+                                      For="@(() => NuevoLibro.Descripcion)" />
+                    </MudItem>
+                </MudGrid>
+
+                <MudCardActions Class="mt-6 d-flex justify-space-between">
+                    <MudButton Variant="Variant.Text" OnClick="Volver" Color="Color.Dark" StartIcon="@Icons.Material.Filled.ArrowBack">
+                        Cancelar y Volver
+                    </MudButton>
+
+                    @if (IdAutor > 0)
+                    {
+                        <MudButton ButtonType="ButtonType.Submit"
+                                   Variant="Variant.Filled"
+                                   Color="Color.Secondary"
+                                   StartIcon="@Icons.Material.Filled.Save"
+                                   Size="Size.Large">
+                            Guardar Cambios
+                        </MudButton>
+                    }
+                    else
+                    {
+                        <MudButton ButtonType="ButtonType.Submit"
+                                   Variant="Variant.Filled"
+                                   Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.Add"
+                                   Size="Size.Large">
+                            Crear Libro
+                        </MudButton>
+                    }
                 </MudCardActions>
-            }
-            else
-            {
-                <MudCardActions>
-                <MudFab Variant="Variant.Filled" OnClick="(() => CrearLibros(NuevoLibro))" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.Add" Size="Size.Small"></MudFab>
-                </MudCardActions>
-            }
-            
-             
-            
-        
-    </MudForm>
-   
+            </EditForm>
+        </MudCardContent>
+    </MudCard>
+</MudContainer>
 
- </MudCard>
+
 @code {
     [Parameter]
     public int IdAutor { get; set; }
-    public string UrlPortada { get; set; }
     public Libro_DTO NuevoLibro { get; set; } = new Libro_DTO();
-    public Autor_DTO ListaAutor { get; set; } = new Autor_DTO();
     public List<Autor_DTO> autors = new List<Autor_DTO>();
+
     protected override async Task OnInitializedAsync()
     {
-        if (IdAutor > 0)
-        { await GetAutor(IdAutor); }
+        // 1. Cargar Autores (necesario para el selector)
         await GetAutores();
-    }
 
-    public async Task GetAutor(int idLibro)
-    {
-        NuevoLibro = await Http.GetFromJsonAsync<Libro_DTO>($"api/libro/GetLibro/{idLibro}");
-    }
-    public async Task GetAutores()
-    {
-        autors = await Http.GetFromJsonAsync<List<Autor_DTO>>("api/autor/GetAutores");
-    }
-    public async Task CrearLibros(Libro_DTO libro)
-    {
-        var response = await Http.PostAsJsonAsync("api/libro/CrearLibros", libro);
-        if (response.IsSuccessStatusCode)
+        // 2. Si IdAutor es > 0, estamos en modo edición
+        if (IdAutor > 0)
         {
-            Console.WriteLine("Libro creado");
-            navegar.NavigateTo($"/Libros");
-
+            await GetLibroParaEdicion(IdAutor);
         }
         else
         {
+            // Inicializar el DTO con un valor de autor no válido para forzar la selección
+            NuevoLibro.IdAutor = 0;
+        }
+    }
 
-            Console.WriteLine("Error al crear Libro");
-        }
-    }
-    public async Task UpdateLibro(Libro_DTO libro)
+    public async Task GetLibroParaEdicion(int idLibro)
+    {
+        try
         {
-            var response = await Http.PutAsJsonAsync<Libro_DTO>($"api/libro/Actualizar/{libro.Id}", libro);
-            navegar.NavigateTo($"/Libros");
+            NuevoLibro = await Http.GetFromJsonAsync<Libro_DTO>($"api/libro/GetLibro/{idLibro}");
+            if (NuevoLibro == null)
+            {
+                await Swal.FireAsync("Error", "Libro no encontrado para edición.", SweetAlertIcon.Error);
+                navegar.NavigateTo("/Libros");
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", $"No se pudo cargar el libro: {ex.Message}", SweetAlertIcon.Error);
         }
     }
+
+    public async Task GetAutores()
+    {
+        try
+        {
+            autors = await Http.GetFromJsonAsync<List<Autor_DTO>>("api/autor/GetAutores");
+        }
+        catch (Exception)
+        {
+            await Swal.FireAsync("Error de Conexión", "No se pudieron cargar los autores.", SweetAlertIcon.Error);
+            autors = new List<Autor_DTO>();
+        }
+    }
+
+    // --- MANEJADOR PRINCIPAL (VALIDO) ---
+    private async Task ManejarGuardarLibro()
+    {
+        if (IdAutor > 0)
+        {
+            // Modo Edición
+            await UpdateLibro(NuevoLibro);
+        }
+        else
+        {
+            // Modo Creación
+            await CrearLibros(NuevoLibro);
+        }
+    }
+
+    // --- MANEJADOR DE ERRORES (INVÁLIDO) ---
+    private async Task MostrarErroresDeValidacion(EditContext editContext)
+    {
+        var errores = editContext.GetValidationMessages();
+        var mensajeDetallado = string.Join("<br/>", errores);
+
+        // Alerta de SweetAlert para los errores de validación
+        await Swal.FireAsync(new SweetAlertOptions
+        {
+            Title = "🚨 Campos Faltantes/Inválidos",
+            Html = $"Por favor, revisa y corrige:<br/><br/>{mensajeDetallado}",
+            Icon = SweetAlertIcon.Error,
+            ConfirmButtonText = "Entendido"
+        });
+    }
+
+    // --- LÓGICA DE CREACIÓN CON SWEETALERT ---
+    public async Task CrearLibros(Libro_DTO libro)
+    {
+        // Validación manual de Autor si el DataAnnotations falló o si se quiere confirmar
+        if (libro.IdAutor <= 0)
+        {
+            await Swal.FireAsync("Selección Obligatoria", "Debes seleccionar un autor válido antes de crear el libro.", SweetAlertIcon.Warning);
+            return;
+        }
+
+        try
+        {
+            // Diálogo de confirmación antes de enviar
+            var confirmacion = await Swal.FireAsync(new SweetAlertOptions
+            {
+                Title = "¿Confirmar Creación?",
+                Text = $"¿Deseas guardar el libro '{libro.Nombre}'?",
+                Icon = SweetAlertIcon.Question,
+                ShowCancelButton = true,
+                ConfirmButtonText = "Sí, crear",
+                CancelButtonText = "Cancelar"
+            });
+
+            if (confirmacion.IsConfirmed)
+            {
+                var response = await Http.PostAsJsonAsync("api/libro/CrearLibros", libro);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    await Swal.FireAsync("¡Creación Exitosa!", "El libro ha sido creado correctamente.", SweetAlertIcon.Success);
+                    navegar.NavigateTo("/Libros");
+                }
+                else
+                {
+                    await Swal.FireAsync("Error", $"Fallo al crear el libro. Código: {response.StatusCode}", SweetAlertIcon.Error);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error de Conexión", $"Ocurrió un error inesperado: {ex.Message}", SweetAlertIcon.Error);
+        }
+    }
+
+    // --- LÓGICA DE EDICIÓN CON SWEETALERT ---
+    public async Task UpdateLibro(Libro_DTO libro)
+    {
+        if (libro.IdAutor <= 0)
+        {
+            await Swal.FireAsync("Selección Obligatoria", "Debes seleccionar un autor válido para guardar los cambios.", SweetAlertIcon.Warning);
+            return;
+        }
+
+        try
+        {
+            // Diálogo de confirmación antes de enviar
+            var confirmacion = await Swal.FireAsync(new SweetAlertOptions
+            {
+                Title = "¿Confirmar Edición?",
+                Text = $"¿Estás seguro de actualizar el libro '{libro.Nombre}'?",
+                Icon = SweetAlertIcon.Question,
+                ShowCancelButton = true,
+                ConfirmButtonText = "Sí, actualizar",
+                CancelButtonText = "Cancelar"
+            });
+
+            if (confirmacion.IsConfirmed)
+            {
+                var response = await Http.PutAsJsonAsync($"api/libro/Actualizar/{libro.Id}", libro);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    await Swal.FireAsync("¡Actualizado!", "Los cambios se guardaron con éxito.", SweetAlertIcon.Success);
+                    navegar.NavigateTo("/Libros");
+                }
+                else
+                {
+                    await Swal.FireAsync("Error", $"Fallo al actualizar el libro. Código: {response.StatusCode}", SweetAlertIcon.Error);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error de Conexión", $"Ocurrió un error inesperado: {ex.Message}", SweetAlertIcon.Error);
+        }
+    }
+
+    private void Volver()
+    {
+        navegar.NavigateTo("/Libros");
+    }
+}
