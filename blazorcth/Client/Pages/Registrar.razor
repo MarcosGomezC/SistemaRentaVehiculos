@@ -23,6 +23,18 @@
 
             <MudGrid>
                 <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="registroDTO.Nombre"
+                                  Label="Nombre"
+                                  Variant="Variant.Outlined"
+                                  For="@(() => registroDTO.Nombre)" />
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="registroDTO.Apellido"
+                                  Label="Apellido"
+                                  Variant="Variant.Outlined"
+                                  For="@(() => registroDTO.Apellido)" />
+                </MudItem>
+                <MudItem xs="12" md="6">
                     <MudTextField @bind-Value="registroDTO.NombreUsuario"
                                   Label="Nombre de Usuario"
                                   Variant="Variant.Outlined"

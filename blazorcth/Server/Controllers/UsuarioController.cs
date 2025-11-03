@@ -42,6 +42,8 @@ namespace BlazorCTH.Server.Controllers
                 // Crear nuevo usuario con contraseña hasheada
                 var nuevoUsuario = new Usuario
                 {
+                    Nombre = dto.Nombre,
+                    Apellido = dto.Apellido,
                     NombreUsuario = dto.NombreUsuario,
                     Email = dto.Email,
                     PasswordHash = _passwordService.HashPassword(dto.Password),
@@ -56,6 +58,8 @@ namespace BlazorCTH.Server.Controllers
                 var usuarioDTO = new Usuario_DTO
                 {
                     Id = nuevoUsuario.Id,
+                    Nombre = nuevoUsuario.Nombre,
+                    Apellido = nuevoUsuario.Apellido,
                     NombreUsuario = nuevoUsuario.NombreUsuario,
                     Email = nuevoUsuario.Email,
                     Rol = nuevoUsuario.Rol,
@@ -110,6 +114,8 @@ namespace BlazorCTH.Server.Controllers
                 var usuarioDTO = new Usuario_DTO
                 {
                     Id = usuario.Id,
+                    Nombre = usuario.Nombre,
+                    Apellido = usuario.Apellido,
                     NombreUsuario = usuario.NombreUsuario,
                     Email = usuario.Email,
                     Rol = usuario.Rol,
@@ -143,6 +149,8 @@ namespace BlazorCTH.Server.Controllers
                     .Select(u => new Usuario_DTO
                     {
                         Id = u.Id,
+                        Nombre= u.Nombre,
+                        Apellido= u.Apellido,
                         NombreUsuario = u.NombreUsuario,
                         Email = u.Email,
                         Rol = u.Rol,
@@ -197,6 +205,8 @@ namespace BlazorCTH.Server.Controllers
                     .Select(u => new Usuario_DTO
                     {
                         Id = u.Id,
+                        Nombre = u.Nombre,
+                        Apellido = u.Apellido,
                         NombreUsuario = u.NombreUsuario,
                         Email = u.Email,
                         Rol = u.Rol,
@@ -244,6 +254,8 @@ namespace BlazorCTH.Server.Controllers
                 .Select(u => new Usuario_DTO
                 {
                     Id = u.Id,
+                    Nombre = u.Nombre,
+                    Apellido = u.Apellido,
                     NombreUsuario = u.NombreUsuario,
                     Email = u.Email,
                     Rol = u.Rol,

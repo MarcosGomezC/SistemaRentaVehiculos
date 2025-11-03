@@ -10,6 +10,8 @@ namespace BlazorCTH.Shared.DTOS
     public class Usuario_DTO
     {
         public int Id { get; set; }
+        public string Nombre { get; set; }
+        public string Apellido { get; set; }
         public string NombreUsuario { get; set; }
         public string Email { get; set; }
         public string Rol { get; set; }
@@ -19,6 +21,12 @@ namespace BlazorCTH.Shared.DTOS
 
     public class RegistrarUsuario_DTO
     {
+        [Required(ErrorMessage = "El nombre es requerido")]
+        [StringLength(50, MinimumLength = 3, ErrorMessage = "El nombre debe tener entre 3 y 50 caracteres")]
+        public string Nombre { get; set; }
+        [Required(ErrorMessage = "El apellido es requerido")]
+        [StringLength(50, MinimumLength = 3, ErrorMessage = "El apellido debe tener entre 3 y 50 caracteres")]
+        public string Apellido { get; set; }
         [Required(ErrorMessage = "El nombre de usuario es requerido")]
         [StringLength(50, MinimumLength = 3, ErrorMessage = "El nombre debe tener entre 3 y 50 caracteres")]
         public string NombreUsuario { get; set; }
