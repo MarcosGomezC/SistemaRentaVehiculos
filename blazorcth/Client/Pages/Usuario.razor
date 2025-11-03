@@ -4,7 +4,7 @@
 @inject HttpClient Http
 @inject IAuthService AuthService
 @inject NavigationManager navegar
-@inject SweetAlertService Swal // <-- INYECTAR SWEETALERT
+@inject SweetAlertService Swal
 
 <MudContainer MaxWidth="MaxWidth.Large" Class="py-8">
     <MudText Typo="Typo.h4" Class="mb-4 font-weight-bold" Color="Color.Primary">
@@ -13,88 +13,146 @@
 
     @if (!AuthService.EsEmpleado())
     {
-            <MudAlert Severity="Severity.Warning" Elevation="4">
-                ⚠️ No tienes permisos para acceder a esta página.
-            </MudAlert>
-            return;
+        <MudAlert Severity="Severity.Warning" Elevation="4">
+            ⚠️ No tienes permisos para acceder a esta página.
+        </MudAlert>
+        return;
     }
 
     @if (cargando)
     {
-            <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+        <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
     }
     else
     {
-            <MudTable Items="@usuarios"
-                      Hover="true"
-                      Breakpoint="Breakpoint.Sm"
-                      Dense="true"
-                      Elevation="10"
-                      FixedHeader="true"
-                      Height="500px">
+        <MudTable Items="@usuarios"
+                  Hover="true"
+                  Breakpoint="Breakpoint.Sm"
+                  Dense="true"
+                  Elevation="20"
+                  FixedHeader="true"
+                  Height="500px">
 
-                <ToolBarContent>
-                    <MudText Typo="Typo.h6">Lista de Usuarios del Sistema (@usuarios.Count)</MudText>
-                    <MudSpacer />
-                    <MudTextField T="string" Placeholder="Buscar Usuario..." Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" Class="mt-0"></MudTextField>
-                </ToolBarContent>
+            <ToolBarContent  >
+                <MudText Typo="Typo.h6">Lista de Usuarios del Sistema (@usuarios.Count)</MudText>
+                <MudSpacer />
 
-                <HeaderContent>
-                    <MudTh>ID</MudTh>
-                    <MudTh>Usuario</MudTh>
-                    <MudTh>Email</MudTh>
-                    <MudTh>Rol</MudTh>
-                    <MudTh>Fecha Creación</MudTh>
-                    <MudTh>Estado</MudTh>
-                    @if (AuthService.EsAdmin())
+                <MudButtonGroup Variant="Variant.Outlined" Color="Color.Primary" OverrideStyles="_overrideStyles">
+                    <MudButton Color="Color.Info"
+                               Variant="@(rolFiltro == "Cliente" ? Variant.Filled : Variant.Outlined)"
+                               OnClick="@(() => FiltrarPorRol("Cliente"))">
+                        Cliente
+                    </MudButton>
+                    <MudButton Color="Color.Error"
+                               Variant="@(rolFiltro == "Admin" ? Variant.Filled : Variant.Outlined)"
+                               OnClick="@(() => FiltrarPorRol("Admin"))">
+                        Administrador
+                    </MudButton>
+                    <MudButton Color="Color.Warning"
+                               Variant="@(rolFiltro == "Empleado" ? Variant.Filled : Variant.Outlined)"
+                               OnClick="@(() => FiltrarPorRol("Empleado"))">
+                        Empleado
+                    </MudButton>
+                    <MudButton Class="pa-4" Style="@($"color:{Colors.Indigo.Darken4};")" Color="Color.Default"
+                               Variant="@(string.IsNullOrEmpty(rolFiltro) ? Variant.Filled : Variant.Outlined)"
+                               OnClick="@(() => FiltrarPorRol(""))">
+                        Todos
+                    </MudButton>
+                </MudButtonGroup>
+                <MudSpacer />
+
+                <MudTextField @bind-Value="buscar" T="string" Placeholder="Buscar Usuario..."
+                              Immediate="true"
+                              Clearable="true"
+                              OnClearButtonClick="RestablecerBusqueda"
+                              FullWidth="false"
+                              Style="max-width: 250px;"
+                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                              IconSize="Size.Medium" Class="mt-0">
+                </MudTextField>
+                <MudButton Icon="@Icons.Material.Filled.TravelExplore"
+                           Variant="Variant.Filled"
+                           Color="Color.Info"
+                           OnClick="BuscarUsuario"
+                           Class="mx-2"
+                           Size="Size.Large">
+                    Buscar
+                </MudButton>
+            </ToolBarContent>
+
+            <HeaderContent>
+                <MudTh Style="width:100px; text-align:center;">ID</MudTh>
+                <MudTh Style="width:100px; text-align:center;">Usuario</MudTh>
+                <MudTh Style="width:100px; text-align:center;">Email</MudTh>
+                <MudTh Style="width:100px; text-align:center;">Rol</MudTh>
+                <MudTh Style="width:100px; text-align:center;">Fecha Creación</MudTh>
+                <MudTh Style="width:100px; text-align:center;">✅Activo/🚫Inactivo</MudTh>
+                @if (AuthService.EsAdmin())
+                {
+                    <MudTh Style="width:100px; text-align:center;">Actualizar Estado</MudTh>
+                    <MudTh Style="width:100px; text-align:center;">Acciones</MudTh>
+                }
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd Style="width:100px; text-align:center;" DataLabel="ID">@context.Id</MudTd>
+                <MudTd Style="width:100px; text-align:center;" DataLabel="Usuario">@context.NombreUsuario</MudTd>
+                <MudTd Style="width:100px; text-align:center;" DataLabel="Email">@context.Email</MudTd>
+                <MudTd Style="width:100px; text-align:center;" DataLabel="Rol">
+                    <MudChip  T="string" Color="GetColorPorRol(context.Rol)" Size="Size.Small" Style="min-width: 80px; justify-content: center;">
+                        @context.Rol
+                    </MudChip>
+                </MudTd>
+                <MudTd Style="width:100px; text-align:center;" DataLabel="Fecha">@context.FechaCreacion.ToShortDateString()</MudTd>
+                <MudTd Style="width:100px; text-align:center;" DataLabel="Estado">
+                    @if (context.Activo)
                     {
-                            <MudTh Style="width:100px; text-align:center;">Acciones</MudTh>
+                        <MudChip T="string" Color="Color.Success" Size="Size.Small">✅</MudChip>
                     }
-                </HeaderContent>
-                <RowTemplate>
-                    <MudTd DataLabel="ID">@context.Id</MudTd>
-                    <MudTd DataLabel="Usuario">@context.NombreUsuario</MudTd>
-                    <MudTd DataLabel="Email">@context.Email</MudTd>
-                    <MudTd DataLabel="Rol">
-                        <MudChip T="string" Color="GetColorPorRol(context.Rol)" Size="Size.Small" Style="min-width: 80px; justify-content: center;">
-                            @context.Rol
-                        </MudChip>
-                    </MudTd>
-                    <MudTd DataLabel="Fecha">@context.FechaCreacion.ToShortDateString()</MudTd>
-                    <MudTd DataLabel="Estado">
-                        @if (context.Activo)
-                        {
-                                <MudChip T="string" Color="Color.Success" Size="Size.Small">✅ Activo</MudChip>
-                        }
-                        else
-                        {
-                                <MudChip T="string" Color="Color.Error" Size="Size.Small">🚫 Inactivo</MudChip>
-                        }
-                    </MudTd>
-                    @if (AuthService.EsAdmin())
+                    else
                     {
-                            <MudTd Style="width:100px; text-align:center;" DataLabel="Acciones" >
-                                <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                                               Color="Color.Error"
-                                               Size="Size.Small"
-                                               Title="Eliminar Usuario"
-                                               OnClick="@(() => EliminarUsuario(context.Id, context.NombreUsuario))" />
-                            </MudTd>
+                        <MudChip T="string" Color="Color.Error" Size="Size.Small">🚫</MudChip>
                     }
-                </RowTemplate>
-                <NoRecordsContent>
-                    <MudText>No se encontraron usuarios.</MudText>
-                </NoRecordsContent>
-                <LoadingContent>
-                    <MudText>Cargando Usuarios...</MudText>
-                </LoadingContent>
-            </MudTable>
+                </MudTd>
+                @if (AuthService.EsAdmin())
+                {
+                    <MudTd Style="width:180px; text-align:center;" DataLabel="Acciones">
+                        <MudButton Variant="Variant.Filled"
+                                   StartIcon="@(context.Activo ? Icons.Material.Filled.Block : Icons.Material.Filled.CheckCircle)"
+                                   Size="Size.Small"
+                                   Color="@(context.Activo ? Color.Error : Color.Success)"
+                                   OnClick="@(() => ToggleEstadoUsuario(context))"
+                                   Class="mr-2">
+                            @(context.Activo ? "Desactivar" : "Activar")
+                        </MudButton>
+                    </MudTd>
+                    <MudTd Style="width:180px; text-align:center;" DataLabel="Acciones">
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                       Color="Color.Error"
+                                       Size="Size.Small"
+                                       Title="Eliminar Usuario"
+                                       OnClick="@(() => EliminarUsuario(context.Id, context.NombreUsuario))" />
+                    </MudTd>
+                }
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>No se encontraron usuarios.</MudText>
+            </NoRecordsContent>
+            <LoadingContent>
+                <MudText>Cargando Usuarios...</MudText>
+            </LoadingContent>
+        </MudTable>
     }
 </MudContainer>
 
 @code {
     private List<Usuario_DTO> usuarios = new List<Usuario_DTO>();
     private bool cargando = true;
+    public string buscar = "";
+    // Variable para rastrear el rol actualmente filtrado (NUEVO)
+    private string rolFiltro = "";
+    // Lista original para mantener todos los usuarios (NUEVO)
+    private List<Usuario_DTO> todosLosUsuarios = new List<Usuario_DTO>();
+    private bool _overrideStyles = false;
 
 
     protected override async Task OnInitializedAsync()
@@ -113,20 +171,15 @@
         try
         {
             cargando = true;
-            // Solo Administradores ven la lista completa
-            if (AuthService.EsAdmin())
-            {
-                usuarios = await Http.GetFromJsonAsync<List<Usuario_DTO>>("api/usuario/GetUsuarios");
-            }
-            else
-            {
-                // Si es solo Empleado, podría ver solo su propio perfil o una lista filtrada.
-                usuarios = new List<Usuario_DTO>();
-            }
+           
+                // Cargar todos los usuarios
+                todosLosUsuarios = await Http.GetFromJsonAsync<List<Usuario_DTO>>("api/usuario/GetUsuarios") ?? new List<Usuario_DTO>();
+                usuarios = todosLosUsuarios; // Mostrar todos por defecto
+            
+            
         }
         catch (Exception ex)
         {
-            // Usar SweetAlert para errores de carga
             await Swal.FireAsync("Error de Carga", $"No se pudieron cargar los usuarios: {ex.Message}", SweetAlertIcon.Error);
         }
         finally
@@ -135,12 +188,34 @@
         }
     }
 
-    // --- NUEVO: FUNCIÓN PARA CONFIRMAR Y ELIMINAR CON SWEETALERT2 ---
+    /// <summary>
+    /// Filtra la lista de usuarios mostrada por el rol especificado. (NUEVO)
+    /// </summary>
+    /// <param name="rol">El rol por el cual filtrar (Admin, Empleado, Cliente) o una cadena vacía para mostrar todos.</param>
+    private async Task FiltrarPorRol(string rol)
+    {
+        rolFiltro = rol; // Actualiza el rol de filtro (para el estado del botón)
+        buscar = ""; // Limpia la búsqueda por texto
+
+        // Si se proporciona un rol, filtra la lista 'todosLosUsuarios'
+        if (!string.IsNullOrEmpty(rol))
+        {
+            usuarios = todosLosUsuarios.Where(u => u.Rol.Equals(rol, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+        else
+        {
+            // Si el rol es vacío o nulo, muestra la lista completa
+            usuarios = todosLosUsuarios;
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // --- FUNCIÓN PARA CONFIRMAR Y ELIMINAR CON SWEETALERT2 ---
     private async Task EliminarUsuario(int id, string nombreUsuario)
     {
         if (!AuthService.EsAdmin()) return;
 
-        // 1. Diálogo de confirmación
         var confirmacion = await Swal.FireAsync(new SweetAlertOptions
         {
             Title = "¿Estás Absolutamente Seguro?",
@@ -149,26 +224,25 @@
             ShowCancelButton = true,
             ConfirmButtonText = "Sí, ¡Eliminar!",
             CancelButtonText = "Cancelar",
-            CustomClass = new SweetAlertCustomClass { ConfirmButton = "btn btn-danger" } // Estilo para hacer el botón rojo
+            CustomClass = new SweetAlertCustomClass { ConfirmButton = "btn btn-danger" }
         });
 
         if (confirmacion.IsConfirmed)
         {
             try
             {
-                // Lógica de eliminación (código original)
                 var response = await Http.DeleteAsync($"api/usuario/Borrar/{id}");
 
                 if (response.IsSuccessStatusCode)
                 {
-                    // 2. Éxito: Elimina de la lista local
+                    // Elimina de ambas listas para mantener la sincronización
                     usuarios.RemoveAll(u => u.Id == id);
+                    todosLosUsuarios.RemoveAll(u => u.Id == id); // Importante
                     await Swal.FireAsync("¡Eliminado!", $"El usuario '{nombreUsuario}' ha sido eliminado.", SweetAlertIcon.Success);
                     StateHasChanged();
                 }
                 else
                 {
-                    // 2. Error: Lee el cuerpo de la respuesta si es posible
                     var errorBody = await response.Content.ReadAsStringAsync();
                     await Swal.FireAsync("Error", $"Fallo al eliminar el usuario. Detalles: {errorBody}", SweetAlertIcon.Error);
                 }
@@ -180,7 +254,101 @@
         }
     }
 
-    
+    // NOTA: 'BuscarUsuario' DEBE TRABAJAR SOBRE LA LISTA COMPLETA O HACER UNA LLAMADA API
+    // NUEVA SIEMPRE, YA QUE 'usuarios' puede estar filtrada por rol.
+    // He ajustado la lógica para mantener una lista 'todosLosUsuarios' y filtrar 'usuarios'
+    // en el cliente para el filtro por rol, asumiendo que el `GetUsuarios` inicial trae todos
+    // y la búsqueda se hace a través de otro endpoint.
+    public async Task BuscarUsuario()
+    {
+        try
+        {
+            // Resetear el filtro por rol al buscar por texto
+            rolFiltro = "";
+
+            var response = await Http.GetFromJsonAsync<List<Usuario_DTO>>($"api/usuario/BuscarUsuario/{buscar}");
+
+            if (response != null && response.Any())
+            {
+                usuarios = response;
+            }
+            else
+            {
+                usuarios = new List<Usuario_DTO>();
+            }
+            StateHasChanged();
+        }
+        catch (Exception exception)
+        {
+            Console.WriteLine($"Mensaje error {exception}");
+            // Si la búsqueda falla, recargar la lista completa si se desea, o mostrar un error.
+        }
+    }
+
+    private async Task RestablecerBusqueda()
+    {
+        buscar = "";
+        // Si el filtro por rol está activo, se vuelve a aplicar el filtro
+        // Si no está activo, se muestra toda la lista
+        if (string.IsNullOrEmpty(rolFiltro))
+        {
+            await CargarUsuarios(); // Vuelve a cargar todos o usa la lista `todosLosUsuarios`
+                                    // O simplemente: usuarios = todosLosUsuarios;
+        }
+        else
+        {
+            // Vuelve a aplicar el filtro de rol con el texto de búsqueda vacío
+            await FiltrarPorRol(rolFiltro);
+        }
+    }
+    private async Task ToggleEstadoUsuario(Usuario_DTO usuario)
+    {
+        if (!AuthService.EsAdmin()) return;
+
+        var accion = usuario.Activo ? "Desactivar" : "Activar";
+        var confirmacion = await Swal.FireAsync(new SweetAlertOptions
+        {
+            Title = $"¿Desea {accion} a {usuario.NombreUsuario}?",
+            Text = $"El usuario pasará a estar {(usuario.Activo ? "INACTIVO" : "ACTIVO")}.",
+            Icon = SweetAlertIcon.Question,
+            ShowCancelButton = true,
+            ConfirmButtonText = $"Sí, {accion}",
+            CancelButtonText = "Cancelar",
+        });
+
+        if (confirmacion.IsConfirmed)
+        {
+            try
+            {
+                // Llama al nuevo endpoint del Controller
+                var response = await Http.PutAsync($"api/usuario/ToggleEstado/{usuario.Id}", null);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    // Obtiene el nuevo estado (True/False)
+                    var nuevoEstado = await response.Content.ReadFromJsonAsync<bool>();
+
+                    // Actualiza el DTO localmente
+                    usuario.Activo = nuevoEstado;
+
+                    // Muestra el mensaje de éxito
+                    await Swal.FireAsync("¡Estado Actualizado!",
+                                         $"El usuario ha sido {(nuevoEstado ? "activado" : "desactivado")}.",
+                                         SweetAlertIcon.Success);
+                    StateHasChanged();
+                }
+                else
+                {
+                    var errorBody = await response.Content.ReadAsStringAsync();
+                    await Swal.FireAsync("Error", $"Fallo al cambiar el estado. Detalles: {errorBody}", SweetAlertIcon.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                await Swal.FireAsync("Error de Conexión", $"Error al intentar cambiar el estado: {ex.Message}", SweetAlertIcon.Error);
+            }
+        }
+    }
 
     private Color GetColorPorRol(string rol)
     {

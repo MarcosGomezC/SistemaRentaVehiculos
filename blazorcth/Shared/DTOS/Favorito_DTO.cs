@@ -21,7 +21,7 @@ namespace BlazorCTH.Shared.DTOS
         public int IdLibro { get; set; }
     }
 
-    public class  FavoritoResponse_DTO
+    public class FavoritoResponse_DTO
     {
         public bool Succes { get; set; }
         public string Message { get; set; }

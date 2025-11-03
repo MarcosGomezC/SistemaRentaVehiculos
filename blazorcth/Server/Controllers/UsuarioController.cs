@@ -158,6 +158,61 @@ namespace BlazorCTH.Server.Controllers
                 return StatusCode(500, $"Error al obtener usuarios: {ex.Message}");
             }
         }
+        // 🆕 NUEVO ENDPOINT: Cambiar el estado Activo/Inactivo de un usuario
+        [HttpPut("ToggleEstado/{id}")]
+        public async Task<ActionResult> ToggleEstado(int id)
+        {
+            try
+            {
+                var usuario = await _db.Usuarios.FindAsync(id);
+                if (usuario == null)
+                {
+                    return NotFound("Usuario no encontrado.");
+                }
+
+                // Cambia el estado al valor opuesto
+                usuario.Activo = !usuario.Activo;
+
+                _db.Usuarios.Update(usuario);
+                await _db.SaveChangesAsync();
+
+                // Devuelve el nuevo estado para el feedback en el cliente
+                return Ok(usuario.Activo);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Error al cambiar el estado del usuario: {ex.Message}");
+            }
+        }
+
+        // 🆕 NUEVO ENDPOINT: Obtener usuarios por rol
+        [HttpGet("GetUsuariosPorRol/{rol}")]
+        public async Task<ActionResult<List<Usuario_DTO>>> GetUsuariosPorRol(string rol)
+        {
+            try
+            {
+                // Normaliza el rol para la búsqueda, haciendo la comparación insensible a mayúsculas/minúsculas
+                var usuarios = await _db.Usuarios
+                    .Where(u => u.Rol.ToLower() == rol.ToLower()) // Filtra por el Rol
+                    .Select(u => new Usuario_DTO
+                    {
+                        Id = u.Id,
+                        NombreUsuario = u.NombreUsuario,
+                        Email = u.Email,
+                        Rol = u.Rol,
+                        FechaCreacion = u.FechaCreacion,
+                        Activo = u.Activo
+                    })
+                    .ToListAsync();
+
+                return Ok(usuarios);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Error al obtener usuarios por rol: {ex.Message}");
+            }
+        }
+        // 🔚 FIN DEL NUEVO ENDPOINT
 
         [HttpDelete("Borrar/{id}")]
         public async Task<ActionResult> BorrarUsuario(int id)
@@ -179,6 +234,25 @@ namespace BlazorCTH.Server.Controllers
             {
                 return StatusCode(500, $"Error al eliminar usuario: {ex.Message}");
             }
+        }
+
+        [HttpGet("BuscarUsuario/{busqueda}")]
+        public async Task<List<Usuario_DTO>> GetUsuarioId(string busqueda)
+        {
+            var usuario = await _db.Usuarios
+                .Where(u => u.NombreUsuario.Contains(busqueda) || u.Email.Contains(busqueda))
+                .Select(u => new Usuario_DTO
+                {
+                    Id = u.Id,
+                    NombreUsuario = u.NombreUsuario,
+                    Email = u.Email,
+                    Rol = u.Rol,
+                    FechaCreacion = u.FechaCreacion,
+                    Activo = u.Activo
+                })
+                .ToListAsync();
+
+            return usuario;
         }
     }
 }
