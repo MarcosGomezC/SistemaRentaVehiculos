@@ -166,7 +166,39 @@ namespace BlazorCTH.Server.Controllers
                 return StatusCode(500, $"Error al obtener usuarios: {ex.Message}");
             }
         }
-        // 🆕 NUEVO ENDPOINT: Cambiar el estado Activo/Inactivo de un usuario
+        [HttpGet("GetUsuario/{id}")]
+        public async Task<ActionResult<Usuario_DTO>> GetUsuario(int id)
+        {
+            try
+            {
+                var usuario = await _db.Usuarios
+                    .Where(u => u.Id == id)
+                    .Select(u => new Usuario_DTO
+                    {
+                        Id = u.Id,
+                        Nombre = u.Nombre,
+                        Apellido = u.Apellido,
+                        NombreUsuario = u.NombreUsuario,
+                        Email = u.Email,
+                        Rol = u.Rol,
+                        FechaCreacion = u.FechaCreacion,
+                        Activo = u.Activo
+                    })
+                    .FirstOrDefaultAsync();
+
+                if (usuario == null)
+                {
+                    return NotFound($"Usuario con ID {id} no encontrado");
+                }
+
+                return Ok(usuario);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Error al obtener usuario: {ex.Message}");
+            }
+        }
+        //Cambiar el estado Activo/Inactivo de un usuario
         [HttpPut("ToggleEstado/{id}")]
         public async Task<ActionResult> ToggleEstado(int id)
         {
@@ -184,7 +216,7 @@ namespace BlazorCTH.Server.Controllers
                 _db.Usuarios.Update(usuario);
                 await _db.SaveChangesAsync();
 
-                // Devuelve el nuevo estado para el feedback en el cliente
+               
                 return Ok(usuario.Activo);
             }
             catch (Exception ex)
@@ -193,7 +225,7 @@ namespace BlazorCTH.Server.Controllers
             }
         }
 
-        // 🆕 NUEVO ENDPOINT: Obtener usuarios por rol
+        // Obtener usuarios por rol
         [HttpGet("GetUsuariosPorRol/{rol}")]
         public async Task<ActionResult<List<Usuario_DTO>>> GetUsuariosPorRol(string rol)
         {
@@ -222,7 +254,7 @@ namespace BlazorCTH.Server.Controllers
                 return StatusCode(500, $"Error al obtener usuarios por rol: {ex.Message}");
             }
         }
-        // 🔚 FIN DEL NUEVO ENDPOINT
+        
 
         [HttpDelete("Borrar/{id}")]
         public async Task<ActionResult> BorrarUsuario(int id)

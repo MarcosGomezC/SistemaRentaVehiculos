@@ -1,0 +1,394 @@
+﻿@page "/DetallesUsuario/{Id:int}"
+@using BlazorCTH.Shared.DTOS
+@using BlazorCTH.Client.Services
+@inject HttpClient Http
+@inject NavigationManager navegar
+@inject IAuthService AuthService
+@inject SweetAlertService Swal
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="py-8">
+    
+    <!-- Botón de Volver -->
+    <MudButton Icon="@Icons.Material.Filled.ArrowBack"
+               Variant="Variant.Outlined"
+               Color="Color.Primary"
+               OnClick="Volver"
+               Class="mb-4">
+        Volver a Usuarios
+    </MudButton>
+
+    @if (cargando)
+    {
+        <div class="d-flex justify-center align-center" style="min-height: 400px;">
+            <MudProgressCircular Color="Color.Primary" Size="Size.Large" Indeterminate="true" />
+        </div>
+    }
+    else if (usuario == null)
+    {
+        <MudAlert Severity="Severity.Error" Class="my-4">
+            No se encontró el usuario solicitado.
+        </MudAlert>
+    }
+    else
+    {
+        <MudGrid Spacing="4">
+            
+            <!-- Tarjeta de Información del Usuario -->
+            <MudItem xs="12" md="5">
+                <MudCard Elevation="10" Class="pa-6">
+                    <MudCardHeader>
+                        <CardHeaderContent>
+                            <MudText Typo="Typo.h4" Color="Color.Primary">
+                                <MudIcon Icon="@Icons.Material.Filled.Person" Class="mr-2" />
+                                Información del Usuario
+                            </MudText>
+                        </CardHeaderContent>
+                    </MudCardHeader>
+
+                    <MudCardContent>
+                        <MudGrid Spacing="3">
+                            
+                            <!-- ID -->
+                            <MudItem xs="12">
+                                <MudText Typo="Typo.subtitle2" Color="Color.Secondary">ID de Usuario</MudText>
+                                <MudText Typo="Typo.h6">@usuario.Id</MudText>
+                            </MudItem>
+
+                            <MudDivider />
+
+                            <!-- Nombre Completo -->
+                            <MudItem xs="12">
+                                <MudText Typo="Typo.subtitle2" Color="Color.Secondary">Nombre Completo</MudText>
+                                <MudText Typo="Typo.h6">@usuario.Nombre @usuario.Apellido</MudText>
+                            </MudItem>
+
+                            <MudDivider />
+
+                            <!-- Nombre de Usuario -->
+                            <MudItem xs="12">
+                                <MudText Typo="Typo.subtitle2" Color="Color.Secondary">Nombre de Usuario</MudText>
+                                <MudText Typo="Typo.h6">@usuario.NombreUsuario</MudText>
+                            </MudItem>
+
+                            <MudDivider />
+
+                            <!-- Email -->
+                            <MudItem xs="12">
+                                <MudText Typo="Typo.subtitle2" Color="Color.Secondary">Correo Electrónico</MudText>
+                                <MudText Typo="Typo.h6">
+                                    <MudIcon Icon="@Icons.Material.Filled.Email" Size="Size.Small" Class="mr-1" />
+                                    @usuario.Email
+                                </MudText>
+                            </MudItem>
+
+                            <MudDivider />
+
+                            <!-- Rol -->
+                            <MudItem xs="12">
+                                <MudText Typo="Typo.subtitle2" Color="Color.Secondary">Rol</MudText>
+                                <MudChip T="string" 
+                                         Color="GetColorPorRol(usuario.Rol)" 
+                                         Size="Size.Medium" 
+                                         Icon="@GetIconoPorRol(usuario.Rol)">
+                                    @usuario.Rol
+                                </MudChip>
+                            </MudItem>
+
+                            <MudDivider />
+
+                            
+                            <MudItem xs="12">
+                                <MudText Typo="Typo.subtitle2" Color="Color.Secondary">Fecha de Registro</MudText>
+                                <MudText Typo="Typo.h6">
+                                    <MudIcon Icon="@Icons.Material.Filled.CalendarToday" Size="Size.Small" Class="mr-1" />
+                                    @usuario.FechaCreacion.ToString("dd/MM/yyyy HH:mm")
+                                </MudText>
+                            </MudItem>
+
+                            <MudDivider />
+
+                            
+                            <MudItem xs="12">
+                                <MudText Typo="Typo.subtitle2" Color="Color.Secondary">Estado de la Cuenta</MudText>
+                                <MudChip T="string" 
+                                         Color="@(usuario.Activo ? Color.Success : Color.Error)" 
+                                         Size="Size.Medium"
+                                         Icon="@(usuario.Activo ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Cancel)">
+                                    @(usuario.Activo ? "Activa" : "Inactiva")
+                                </MudChip>
+                            </MudItem>
+
+                        </MudGrid>
+                    </MudCardContent>
+
+                    @if (AuthService.EsAdmin())
+                    {
+                        <MudCardActions Class="d-flex justify-space-between pa-4">
+                            <MudButton Variant="Variant.Filled"
+                                       StartIcon="@(usuario.Activo ? Icons.Material.Filled.Block : Icons.Material.Filled.CheckCircle)"
+                                       Color="@(usuario.Activo ? Color.Error : Color.Success)"
+                                       OnClick="CambiarEstado">
+                                @(usuario.Activo ? "Desactivar Usuario" : "Activar Usuario")
+                            </MudButton>
+
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Error"
+                                       StartIcon="@Icons.Material.Filled.Delete"
+                                       OnClick="EliminarUsuario">
+                                Eliminar Usuario
+                            </MudButton>
+                        </MudCardActions>
+                    }
+                </MudCard>
+            </MudItem>
+
+            <!-- Tarjeta de Libros Favoritos -->
+            <MudItem xs="12" md="7">
+                <MudCard Elevation="10" Class="pa-6">
+                    <MudCardHeader>
+                        <CardHeaderContent>
+                            <MudText Typo="Typo.h4" Color="Color.Warning">
+                                <MudIcon Icon="@Icons.Material.Filled.Favorite" Class="mr-2" />
+                                Libros Favoritos (@favoritos.Count)
+                            </MudText>
+                        </CardHeaderContent>
+                    </MudCardHeader>
+                    @if(usuario?.Rol == "Cliente")
+                    {
+                    <MudCardContent>
+                        @if (cargandoFavoritos)
+                        {
+                            <div class="d-flex justify-center py-6">
+                                <MudProgressCircular Color="Color.Warning" Indeterminate="true" />
+                            </div>
+                        }
+                        else if (!favoritos.Any())
+                        {
+                            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="my-4">
+                                <MudText Typo="Typo.body1">
+                                    Este usuario no tiene libros en favoritos aún.
+                                </MudText>
+                            </MudAlert>
+                        }
+                        else
+                        {
+                            <MudList T="Favorito_DTO" Clickable="true">
+                                @foreach (var favorito in favoritos)
+                                {
+                                    <MudListItem OnClick="@(() => IrADetallesLibro(favorito.Libro.Id))">
+                                        <div class="d-flex align-center gap-3">
+                                            <MudAvatar Image="@favorito.Libro.UrlPortada" 
+                                                       Size="Size.Large" 
+                                                       Square="true" 
+                                                       Style="width: 60px; height: 80px; object-fit: cover;" />
+                                            
+                                            <div class="flex-grow-1">
+                                                <MudText Typo="Typo.subtitle1" Class="font-weight-bold">
+                                                    @favorito.Libro.Nombre
+                                                </MudText>
+                                                <MudText Typo="Typo.body2" Color="Color.Secondary">
+                                                    <MudIcon Icon="@Icons.Material.Filled.Person" Size="Size.Small" />
+                                                    @favorito.Libro.NombreAutor
+                                                </MudText>
+                                                <MudText Typo="Typo.caption" Color="Color.Tertiary">
+                                                    <MudIcon Icon="@Icons.Material.Filled.CalendarToday" Size="Size.Small" />
+                                                    Agregado: @favorito.FechaAgregado.ToString("dd/MM/yyyy")
+                                                </MudText>
+                                            </div>
+
+                                            
+                                        </div>
+                                    </MudListItem>
+                                    <MudDivider />
+                                }
+                            </MudList>
+                        }
+                    </MudCardContent>
+                    }
+                    else
+                    {
+                        <MudCardContent>
+                            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="my-4">
+                                <MudText Typo="Typo.body1">
+                                    Los empleados y administradores no tienen libros favoritos.
+                                </MudText>
+                            </MudAlert>
+                        </MudCardContent>
+                    }
+                </MudCard>
+            </MudItem>
+
+        </MudGrid>
+    }
+
+</MudContainer>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Usuario_DTO? usuario;
+    private List<Favorito_DTO> favoritos = new List<Favorito_DTO>();
+    private bool cargando = true;
+    private bool cargandoFavoritos = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthService.EsEmpleado())
+        {
+            navegar.NavigateTo("/login");
+            return;
+        }
+
+        await CargarDatosUsuario();
+        await CargarFavoritos();
+    }
+
+    private async Task CargarDatosUsuario()
+    {
+        try
+        {
+            cargando = true;
+            usuario = await Http.GetFromJsonAsync<Usuario_DTO>($"api/usuario/GetUsuario/{Id}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al cargar usuario: {ex.Message}");
+            await Swal.FireAsync("Error", "No se pudo cargar la información del usuario", SweetAlertIcon.Error);
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task CargarFavoritos()
+    {
+        try
+        {
+            cargandoFavoritos = true;
+            favoritos = await Http.GetFromJsonAsync<List<Favorito_DTO>>($"api/favorito/GetFavoritos/{Id}") ?? new List<Favorito_DTO>();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al cargar favoritos: {ex.Message}");
+        }
+        finally
+        {
+            cargandoFavoritos = false;
+        }
+    }
+
+    private async Task CambiarEstado()
+    {
+        if (!AuthService.EsAdmin() || usuario == null) return;
+
+        var accion = usuario.Activo ? "desactivar" : "activar";
+        var confirmacion = await Swal.FireAsync(new SweetAlertOptions
+        {
+            Title = $"¿{char.ToUpper(accion[0])}{accion.Substring(1)} usuario?",
+            Text = $"¿Estás seguro de {accion} a {usuario.NombreUsuario}?",
+            Icon = SweetAlertIcon.Question,
+            ShowCancelButton = true,
+            ConfirmButtonText = $"Sí, {accion}",
+            CancelButtonText = "Cancelar"
+        });
+
+        if (confirmacion.IsConfirmed)
+        {
+            try
+            {
+                var response = await Http.PutAsync($"api/usuario/ToggleEstado/{Id}", null);
+                
+                if (response.IsSuccessStatusCode)
+                {
+                    var nuevoEstado = await response.Content.ReadFromJsonAsync<bool>();
+                    usuario.Activo = nuevoEstado;
+                    
+                    await Swal.FireAsync(
+                        "¡Estado Actualizado!",
+                        $"El usuario ha sido {(nuevoEstado ? "activado" : "desactivado")} correctamente.",
+                        SweetAlertIcon.Success
+                    );
+                    
+                    StateHasChanged();
+                }
+            }
+            catch (Exception ex)
+            {
+                await Swal.FireAsync("Error", $"Error al cambiar estado: {ex.Message}", SweetAlertIcon.Error);
+            }
+        }
+    }
+
+    private async Task EliminarUsuario()
+    {
+        if (!AuthService.EsAdmin() || usuario == null) return;
+
+        var confirmacion = await Swal.FireAsync(new SweetAlertOptions
+        {
+            Title = "⚠️ ¿Eliminar Usuario?",
+            Html = $"Esta acción eliminará <strong>permanentemente</strong> a <strong>{usuario.NombreUsuario}</strong>.<br/><br/>🚨 <em>Esta acción NO se puede revertir.</em>",
+            Icon = SweetAlertIcon.Warning,
+            ShowCancelButton = true,
+            ConfirmButtonText = "Sí, Eliminar",
+            CancelButtonText = "Cancelar",
+            ConfirmButtonColor = "#d33"
+        });
+
+        if (confirmacion.IsConfirmed)
+        {
+            try
+            {
+                var response = await Http.DeleteAsync($"api/usuario/Borrar/{Id}");
+                
+                if (response.IsSuccessStatusCode)
+                {
+                    await Swal.FireAsync(
+                        "¡Eliminado!",
+                        $"El usuario {usuario.NombreUsuario} ha sido eliminado.",
+                        SweetAlertIcon.Success
+                    );
+                    
+                    navegar.NavigateTo("/usuarios");
+                }
+            }
+            catch (Exception ex)
+            {
+                await Swal.FireAsync("Error", $"Error al eliminar: {ex.Message}", SweetAlertIcon.Error);
+            }
+        }
+    }
+
+    private void IrADetallesLibro(int idLibro)
+    {
+        navegar.NavigateTo($"/descripcionlibro/{idLibro}");
+    }
+
+    private void Volver()
+    {
+        navegar.NavigateTo("/usuarios");
+    }
+
+    private Color GetColorPorRol(string rol)
+    {
+        return rol switch
+        {
+            "Admin" => Color.Error,
+            "Empleado" => Color.Warning,
+            "Cliente" => Color.Info,
+            _ => Color.Default
+        };
+    }
+
+    private string GetIconoPorRol(string rol)
+    {
+        return rol switch
+        {
+            "Admin" => Icons.Material.Filled.AdminPanelSettings,
+            "Empleado" => Icons.Material.Filled.Work,
+            "Cliente" => Icons.Material.Filled.Person,
+            _ => Icons.Material.Filled.Person
+        };
+    }
+}

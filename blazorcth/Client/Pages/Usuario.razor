@@ -93,12 +93,24 @@
                     <MudTh Style="width:100px; text-align:center;">Acciones</MudTh>
                 }
             </HeaderContent>
+            
+
             <RowTemplate>
                 <MudTd Style="width:100px; text-align:center;" DataLabel="ID">@context.Id</MudTd>
-                <MudTd Style="width:100px; text-align:center;" DataLabel="Usuario">@context.NombreUsuario</MudTd>
+
+                
+                <MudTd Style="width:100px; text-align:center;" DataLabel="Usuario">
+                    <MudLink Href="@($"/DetallesUsuario/{context.Id}")"
+                             Underline="Underline.Hover"
+                             Color="Color.Primary"
+                             Class="font-weight-bold">
+                        @context.NombreUsuario
+                    </MudLink>
+                </MudTd>
+
                 <MudTd Style="width:100px; text-align:center;" DataLabel="Email">@context.Email</MudTd>
                 <MudTd Style="width:100px; text-align:center;" DataLabel="Rol">
-                    <MudChip  T="string" Color="GetColorPorRol(context.Rol)" Size="Size.Small" Style="min-width: 80px; justify-content: center;">
+                    <MudChip T="string" Color="GetColorPorRol(context.Rol)" Size="Size.Small" Style="min-width: 80px; justify-content: center;">
                         @context.Rol
                     </MudChip>
                 </MudTd>
@@ -126,6 +138,14 @@
                         </MudButton>
                     </MudTd>
                     <MudTd Style="width:180px; text-align:center;" DataLabel="Acciones">
+                        
+                        <MudIconButton Icon="@Icons.Material.Filled.RemoveRedEye"
+                                       Color="Color.Info"
+                                       Size="Size.Small"
+                                       Title="Ver Detalles del Usuario"
+                                       Href="@($"/DetallesUsuario/{context.Id}")"
+                                       Class="mr-2" />
+
                         <MudIconButton Icon="@Icons.Material.Filled.Delete"
                                        Color="Color.Error"
                                        Size="Size.Small"
