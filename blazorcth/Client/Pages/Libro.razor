@@ -110,6 +110,11 @@
                                              UncheckedIcon="@Icons.Material.Filled.FavoriteBorder">
                                 </MudCheckBox>
                             }
+                            <MudIconButton OnClick="(() => DescargarPDFLibro(libro))"
+                                           Icon="@Icons.Material.Filled.FileDownload"
+                                           Color="Color.Tertiary"
+                                           Size="Size.Small"
+                                           Title="Descargar Descripción en PDF" />
 
                             @if (AuthService.EsEmpleado())
                             {
@@ -379,6 +384,17 @@
         {
             Console.WriteLine($"Mensaje error {exception}");
         }
+    }
+    public async Task DescargarPDFLibro(Libro_DTO libro)
+    {
+        // Navega a la vista de detalles y puedes modificar la vista de detalles
+        // para que la descarga sea automática (no recomendado) o simplemente
+        // lo rediriges para que usen el botón principal de descarga.
+        // Opción 1: Redirigir a la descripción.
+        navegar.NavigateTo($"/descripcionlibro/{libro.Id}");
+
+        // Opción 2: Si quisieras la descarga directa desde aquí, tendrías que
+        // inyectar IJSRuntime aquí también y replicar la lógica JS.
     }
     public async Task Volver()
     {

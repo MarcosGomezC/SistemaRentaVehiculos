@@ -6,10 +6,19 @@
 @inject HttpClient Http
 @inject NavigationManager navegar
 @inject IAuthService AuthService
+@inject IJSRuntime JsRuntime // 🆕 Nueva Inyección
 
 <MudContainer MaxWidth="MaxWidth.Large" Class="py-8">
 
     <div class="d-flex justify-end mb-6 gap-4">
+        <MudButton OnClick="DescargarDetallesPDF"
+                   Variant="Variant.Filled"
+                   Color="Color.Tertiary"
+                   StartIcon="@Icons.Material.Filled.PictureAsPdf"
+                   Style="min-width: 180px;">
+            Descargar PDF
+        </MudButton>
+
         @if (AuthService.TieneRol("Cliente"))
         {
             <MudButton OnClick="VolverAFavoritos"
@@ -30,45 +39,26 @@
         </MudButton>
     </div>
 
-    <MudCard Elevation="25" Style="border-radius: 12px; overflow: hidden;">
-        <MudGrid Spacing="0">
+    <div id="pdf-content">
+        <MudCard Elevation="25" Style="border-radius: 12px; overflow: hidden;">
+            <MudGrid Spacing="0">
+                <MudItem xs="12" sm="5" Class="d-flex justify-center align-center py-6 px-4 book-cover-shadow">
+                    <img src="@ImagenBase64Url" alt="Portada de @DetallesLibro.Nombre"
+                         style="width: 100%; max-width: 300px; height: 450px; object-fit: cover; border-radius: 8px; transition: transform 0.3s;"
+                         class="hover-zoom" />
+                </MudItem>
 
-            <MudItem xs="12" sm="5" Class="d-flex justify-center align-center py-6 px-4 book-cover-shadow">
-                <MudCardMedia Image="@DetallesLibro.UrlPortada"
-                              Style="width: 100%; max-width: 300px; height: 450px; object-fit: cover; border-radius: 8px; transition: transform 0.3s;"
-                              Class="hover-zoom" />
-            </MudItem>
-
-            <MudItem xs="12" sm="7" Class="pa-6">
-
-                <MudText Typo="Typo.h3" Color="Color.Primary" Class="mb-2 font-weight-bold">
-                    @DetallesLibro.Nombre
-                </MudText>
-
-                <MudText Typo="Typo.h5" Class="mb-4 d-flex align-center gap-2" Style="font-style: italic; color: var(--mud-palette-text-secondary);">
-                    <MudIcon Icon="@Icons.Material.Filled.PersonPin" Size="Size.Medium" Color="Color.Tertiary" />
-                    Por: @DetallesLibro.NombreAutor
-                </MudText>
-
-
-
-                <MudDivider Class="my-4" />
-
-
-
-                <MudDivider Class="my-4" />
-
-                <MudText Typo="Typo.h5" Class="mb-3 d-flex align-center gap-2">
-                    <MudIcon Icon="@Icons.Material.Filled.Description" Color="Color.Primary" />
-                    Sinopsis
-                </MudText>
-                <MudText Typo="Typo.body1" Style="text-align: justify; line-height: 1.7; color: var(--mud-palette-text-secondary);">
-                    @DetallesLibro.Descripcion
-                </MudText>
-
-            </MudItem>
-        </MudGrid>
-    </MudCard>
+                <MudItem xs="12" sm="7" Class="pa-6">
+                    <MudText Typo="Typo.h3" Color="Color.Primary" Class="mb-2 font-weight-bold">
+                        @DetallesLibro.Nombre
+                    </MudText>
+                    <MudText Typo="Typo.body1" Style="text-align: justify; line-height: 1.7; color: var(--mud-palette-text-secondary);">
+                        @DetallesLibro.Descripcion
+                    </MudText>
+                </MudItem>
+            </MudGrid>
+        </MudCard>
+    </div>
 </MudContainer>
 
 <style>
@@ -87,10 +77,15 @@
     public int Id { get; set; }
     public Libro_DTO DetallesLibro { get; set; } = new Libro_DTO();
     private bool cargando = true;
-
+    private string ImagenBase64Url { get; set; } = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw=="; // 🆕 URL Base64 por defecto (transparente)
     protected override async Task OnInitializedAsync()
     {
         await GetDetallesLibro(Id);
+        // 🆕 Llamar al método para convertir la URL a Base64 después de cargar el libro
+        if (DetallesLibro?.UrlPortada != null)
+        {
+            await ConvertirImagenABase64(DetallesLibro.UrlPortada);
+        }
     }
 
     public async Task GetDetallesLibro(int idLibro)
@@ -127,5 +122,32 @@
     private void VolverAFavoritos()
     {
         navegar.NavigateTo("/MisFavoritos");
+    }
+    private async Task ConvertirImagenABase64(string imageUrl)
+    {
+        try
+        {
+            // Llama a la nueva función JavaScript
+            string base64 = await JsRuntime.InvokeAsync<string>("urlADataUrl", imageUrl);
+            ImagenBase64Url = base64;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al obtener Base64: {ex.Message}");
+            // En caso de error, puedes dejar la URL original o un placeholder
+            ImagenBase64Url = imageUrl;
+        }
+        StateHasChanged();
+    }
+
+
+    private async Task DescargarDetallesPDF()
+    {
+        if (DetallesLibro.Nombre != null)
+        {
+            // Ya no necesitamos Task.Delay porque esperamos la conversión a Base64
+            string nombreArchivo = DetallesLibro.Nombre.Replace(" ", "_");
+            await JsRuntime.InvokeVoidAsync("descargarPDF", "pdf-content", nombreArchivo);
+        }
     }
 }
