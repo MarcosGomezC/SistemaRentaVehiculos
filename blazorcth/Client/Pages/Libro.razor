@@ -42,7 +42,7 @@
     </MudGrid>
 
     <MudDivider Class="my-6" />
-
+    <MudCardContent>
     <MudToolBar Class="pa-0 mb-4">
         <MudTextField @bind-Value="buscar"
                       Label="Buscar por Título o Autor"
@@ -51,7 +51,7 @@
                       AdornmentIcon="@Icons.Material.Filled.Search"
                       Immediate="true"
                       Clearable="true"
-                      OnClearButtonClick="RestablecerBusqueda"
+                      OnClearButtonClick="Volver"
                       FullWidth="true"
                       style="width:80%;" />
 
@@ -76,6 +76,7 @@
             </MudButton>
         }
     </MudToolBar>
+   
 
     <MudDivider Class="my-4" />
 
@@ -122,11 +123,14 @@
                                     <MudIconButton OnClick="(() => UpdateLibro(libro.Id))"
                                                    Icon="@Icons.Material.Filled.Edit"
                                                    Color="Color.Primary"
-                                                   Size="Size.Small" />
+                                                   Size="Size.Small"
+                                                   Title="Editar Libro" />
+                                    
                                     <MudIconButton OnClick="(() => Delete(libro.Id))"
                                                    Icon="@Icons.Material.Filled.Delete"
                                                    Color="Color.Error"
-                                                   Size="Size.Small" />
+                                                   Size="Size.Small"
+                                                   Title="Borrar Libro" />
                                 </div>
                             }
                         </MudCardActions>
@@ -141,7 +145,7 @@
             No se encontraron libros que coincidan con la búsqueda.
         </MudAlert>
     }
-
+    </MudCardContent>
 
     <MudContainer Class="mt-8 mb-4">
         <MudPagination Count="@TotalPaginas"
@@ -387,14 +391,9 @@
     }
     public async Task DescargarPDFLibro(Libro_DTO libro)
     {
-        // Navega a la vista de detalles y puedes modificar la vista de detalles
-        // para que la descarga sea automática (no recomendado) o simplemente
-        // lo rediriges para que usen el botón principal de descarga.
-        // Opción 1: Redirigir a la descripción.
+       
         navegar.NavigateTo($"/descripcionlibro/{libro.Id}");
-
-        // Opción 2: Si quisieras la descarga directa desde aquí, tendrías que
-        // inyectar IJSRuntime aquí también y replicar la lógica JS.
+ 
     }
     public async Task Volver()
     {

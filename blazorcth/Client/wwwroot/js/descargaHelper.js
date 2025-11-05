@@ -1,4 +1,4 @@
-﻿// 🆕 Nueva función para convertir la URL de una imagen a Base64
+﻿//   función para convertir la URL de una imagen a Base64
 window.urlADataUrl = (url) => {
     return new Promise((resolve, reject) => {
         const img = new Image();
@@ -22,14 +22,14 @@ window.urlADataUrl = (url) => {
     });
 };
 
-// Mantenemos la función de descarga de PDF anterior:
+
 window.descargarPDF = (elementoId, nombreArchivo) => {
     const element = document.getElementById(elementoId);
     if (!element) {
         console.error('Elemento con ID ' + elementoId + ' no encontrado.');
         return;
     }
-    // ... (resto de la función descargarPDF)
+    
     var opt = {
         margin: 10,
         filename: nombreArchivo + '.pdf',

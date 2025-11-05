@@ -40,7 +40,7 @@
                           OnClearButtonClick="RestablecerBusqueda"
                           FullWidth="true"
                           style="width:80%;" />
-            <MudButton Icon="@Icons.Material.Filled.Search"
+            <MudButton Icon="@Icons.Material.Filled.TravelExplore"
                        Variant="Variant.Filled"
                        Color="Color.Tertiary"
                        OnClick="GetBuscarAutores"
@@ -90,14 +90,16 @@
                                     <MudIconButton OnClick="(() => UpdateAutor(autor.Id))"
                                                    Icon="@Icons.Material.Filled.Edit"
                                                    Color="Color.Primary"
-                                                   Size="Size.Small" />
+                                                   Size="Size.Small"
+                                                   Title="Editar nombre" />
                                 }
                                 @if (AuthService.EsAdmin())
                                 {
                                     <MudIconButton OnClick="(() => Delete(autor.Id))"
                                                    Icon="@Icons.Material.Filled.Delete"
                                                    Color="Color.Error"
-                                                   Size="Size.Small" />
+                                                   Size="Size.Small"
+                                                   Title="Borrar autor" />
                                 }
                             </MudCardActions>
                         </MudCard>
