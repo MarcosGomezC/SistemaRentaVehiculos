@@ -39,3 +39,22 @@ window.descargarPDF = (elementoId, nombreArchivo) => {
     };
     html2pdf().set(opt).from(element).save();
 };
+
+window.BlazorDownloadFile = function (filename, contentType, data) {
+    // Crear un blob desde los bytes
+    const blob = new Blob([new Uint8Array(data)], { type: contentType });
+
+    // Crear un enlace temporal
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+
+    // Simular clic en el enlace
+    document.body.appendChild(link);
+    link.click();
+
+    // Limpiar
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+};

@@ -1,14 +1,20 @@
-﻿namespace server.Modelo
+﻿using System.ComponentModel.DataAnnotations.Schema;
+
+namespace server.Modelo
 {
     public class Libro
     {
         public int Id { get; set; }
         public string Nombre { get; set; }
 
+        [Column("IdAutor")]
         public int IdAutor { get; set; }
 
         public string? UrlPortada { get; set; }
 
         public string Descripcion { get; set; }
+
+        [ForeignKey(nameof(IdAutor))]
+        public Autor? Autor { get; set; }
     }
 }

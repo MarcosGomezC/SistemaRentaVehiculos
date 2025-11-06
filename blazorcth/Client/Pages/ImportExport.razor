@@ -1,0 +1,577 @@
+﻿@page "/ImportExport"
+@using BlazorCTH.Shared.DTOS
+@using BlazorCTH.Client.Services
+@using System.Net.Http.Headers
+@inject HttpClient Http
+@inject NavigationManager navegar
+@inject IAuthService AuthService
+@inject SweetAlertService Swal
+@inject IJSRuntime JS
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-8">
+    
+    @if (!AuthService.EsAdmin())
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">
+            ⚠️ Solo los administradores pueden acceder a esta sección
+        </MudAlert>
+        return;
+    }
+
+    <MudText Typo="Typo.h3" Class="mb-6 font-weight-bold" Color="Color.Primary">
+        📊 Importación y Exportación de Datos
+    </MudText>
+
+    <MudGrid Spacing="4">
+        
+        <!-- TARJETA DE AUTORES -->
+        <MudItem xs="12" md="4">
+            <MudCard Elevation="10" Class="pa-4" Style="height: 100%;">
+                <MudCardHeader>
+                    <CardHeaderContent>
+                        <MudText Typo="Typo.h5" Color="Color.Primary">
+                            <MudIcon Icon="@Icons.Material.Filled.Person" Class="mr-2" />
+                            Autores
+                        </MudText>
+                    </CardHeaderContent>
+                </MudCardHeader>
+                <MudCardContent>
+                    <MudText Typo="Typo.body2" Class="mb-4">
+                        Gestiona la base de datos de autores mediante archivos Excel (.xlsx)
+                    </MudText>
+                    
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Success"
+                               StartIcon="@Icons.Material.Filled.Download"
+                               FullWidth="true"
+                               OnClick="@(() => ExportarDatos("Autores"))"
+                               Class="mb-3">
+                        Exportar Autores
+                    </MudButton>
+
+                    <MudFileUpload T="IBrowserFile" Accept=".xlsx" FilesChanged="@((e) => SeleccionarArchivoImportar(e, "Autores"))">
+                        <ActivatorContent>
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Info"
+                                       StartIcon="@Icons.Material.Filled.Upload"
+                                       FullWidth="true"
+                                       Disabled="@cargando">
+                                Importar Autores
+                            </MudButton>
+                        </ActivatorContent>
+                    </MudFileUpload>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <!-- TARJETA DE LIBROS -->
+        <MudItem xs="12" md="4">
+            <MudCard Elevation="10" Class="pa-4" Style="height: 100%;">
+                <MudCardHeader>
+                    <CardHeaderContent>
+                        <MudText Typo="Typo.h5" Color="Color.Primary">
+                            <MudIcon Icon="@Icons.Material.Filled.Book" Class="mr-2" />
+                            Libros
+                        </MudText>
+                    </CardHeaderContent>
+                </MudCardHeader>
+                <MudCardContent>
+                    <MudText Typo="Typo.body2" Class="mb-4">
+                        Gestiona el catálogo de libros mediante archivos Excel (.xlsx)
+                    </MudText>
+                    
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Success"
+                               StartIcon="@Icons.Material.Filled.Download"
+                               FullWidth="true"
+                               OnClick="@(() => ExportarDatos("Libros"))"
+                               Class="mb-3">
+                        Exportar Libros
+                    </MudButton>
+
+                    <MudFileUpload T="IBrowserFile" Accept=".xlsx" FilesChanged="@((e) => SeleccionarArchivoImportar(e, "Libros"))">
+                        <ActivatorContent>
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Info"
+                                       StartIcon="@Icons.Material.Filled.Upload"
+                                       FullWidth="true"
+                                       Disabled="@cargando">
+                                Importar Libros
+                            </MudButton>
+                        </ActivatorContent>
+                    </MudFileUpload>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <!-- TARJETA DE USUARIOS -->
+        <MudItem xs="12" md="4">
+            <MudCard Elevation="10" Class="pa-4" Style="height: 100%;">
+                <MudCardHeader>
+                    <CardHeaderContent>
+                        <MudText Typo="Typo.h5" Color="Color.Primary">
+                            <MudIcon Icon="@Icons.Material.Filled.People" Class="mr-2" />
+                            Usuarios
+                        </MudText>
+                    </CardHeaderContent>
+                </MudCardHeader>
+                <MudCardContent>
+                    <MudText Typo="Typo.body2" Class="mb-4">
+                        Gestiona usuarios del sistema (solo descarga)
+                    </MudText>
+                    
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Success"
+                               StartIcon="@Icons.Material.Filled.Download"
+                               FullWidth="true"
+                               OnClick="@(() => ExportarDatos("Usuarios"))"
+                               Class="mb-3">
+                        Exportar Usuarios
+                    </MudButton>
+
+                    @* <MudFileUpload T="IBrowserFile" Accept=".xlsx" FilesChanged="@((e) => SeleccionarArchivoImportar(e, "Usuarios"))">
+                        <ActivatorContent>
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Info"
+                                       StartIcon="@Icons.Material.Filled.Upload"
+                                       FullWidth="true"
+                                       Disabled="@cargando">
+                                Importar Usuarios
+                            </MudButton>
+                        </ActivatorContent>
+                    </MudFileUpload> *@
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+    </MudGrid>
+
+    <!-- DIÁLOGO DE VISTA PREVIA -->
+    <MudDialog @bind-Visible="mostrarDialogo" Options="dialogOptions" Class="dialogo-importacion">
+    <TitleContent>
+        <div class="d-flex align-center justify-space-between sticky-header-dialog">
+            <MudText Typo="Typo.h5" Class="d-flex align-center">
+                <MudIcon Icon="@Icons.Material.Filled.Visibility" Class="mr-2" />
+                Vista Previa - @tipoImportacion
+            </MudText>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        @if (cargando)
+        {
+            <div class="d-flex justify-center py-8">
+                <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
+            </div>
+        }
+        else if (datosPreview.Any())
+        {
+            <MudStack Spacing="1" Class="mb-3">
+                <MudText Typo="Typo.subtitle1" Class="font-weight-bold">
+                        Total de Registros: <MudChip T="string" Color="Color.Tertiary" Size="Size.Small">@datosPreview.Count</MudChip>
+                </MudText>
+                
+                <MudCheckBox @bind-Value="seleccionarTodos" 
+                             Label="Seleccionar Todos" 
+                             Color="Color.Primary"
+                             T="bool"
+                             OnChange="CambiarSeleccionTodos"
+                             Class="d-inline-flex" />
+            </MudStack>
+            
+            <MudDivider Class="mb-3" />
+
+            <div style="max-height: 500px; overflow-y: auto;">
+                <MudStack Spacing="2">
+                    @if (tipoImportacion == "Autores")
+                    {
+                        @foreach (var item in datosPreview)
+                        {
+                            <MudCard Outlined="true" Class="pa-3 hover-shadow">
+                                <MudTooltip Text="@($"ID: {item.Datos.GetValueOrDefault("Id", "Nuevo")} | URL: {item.Datos.GetValueOrDefault("UrlBiografia", "N/A")}")" Placement="Placement.Top">
+                                    <div class="d-flex align-center justify-space-between">
+                                        <MudCheckBox @bind-Value="item.Seleccionado" T="bool" Color="Color.Primary" Size="Size.Medium" />
+                                        <div class="flex-grow-1 ml-4">
+                                            <MudText Typo="Typo.subtitle2" Class="font-weight-bold text-truncate">@item.Datos["Nombre"]</MudText>
+                                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="text-truncate">
+                                                ID: @item.Datos.GetValueOrDefault("Id", "Nuevo") | URL: @item.Datos.GetValueOrDefault("UrlBiografia", "N/A")
+                                            </MudText>
+                                        </div>
+                                    </div>
+                                </MudTooltip>
+                            </MudCard>
+                        }
+                    }
+                    else if (tipoImportacion == "Libros")
+                    {
+                        @foreach (var item in datosPreview)
+                        {
+                            <MudCard Outlined="true" Class="pa-3 hover-shadow">
+                                <div class="d-flex align-center justify-space-between">
+                                    <MudCheckBox @bind-Value="item.Seleccionado" T="bool" Color="Color.Primary" Size="Size.Medium" />
+                                    <div class="flex-grow-1 ml-4">
+                                        <MudText Typo="Typo.subtitle2" Class="font-weight-bold text-truncate">@item.Datos["Nombre"]</MudText>
+                                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="text-truncate">
+                                            ID: @item.Datos.GetValueOrDefault("Id", "Nuevo") | Autor ID: @item.Datos.GetValueOrDefault("IdAutor", "N/A")
+                                        </MudText>
+                                    </div>
+                                </div>
+                            </MudCard>
+                        }
+                    }
+                    else if (tipoImportacion == "Usuarios")
+                    {
+                        @foreach (var item in datosPreview)
+                        {
+                            <MudCard Outlined="true" Class="pa-3 hover-shadow">
+                                <div class="d-flex align-center justify-space-between">
+                                    <MudCheckBox @bind-Value="item.Seleccionado" T="bool" Color="Color.Primary" Size="Size.Medium" />
+                                    <div class="flex-grow-1 ml-4">
+                                        <MudText Typo="Typo.subtitle2" Class="font-weight-bold text-truncate">@item.Datos["NombreUsuario"]</MudText>
+                                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="text-truncate">
+                                            @item.Datos.GetValueOrDefault("Nombre", "") @item.Datos.GetValueOrDefault("Apellido", "") | Email: @item.Datos.GetValueOrDefault("Email", "")
+                                        </MudText>
+                                    </div>
+                                </div>
+                            </MudCard>
+                        }
+                    }
+                </MudStack>
+            </div>
+        }
+        else
+        {
+            <MudAlert Severity="Severity.Info" Class="mud-elevation-2">
+                <div class="d-flex align-center">
+                    <MudIcon Icon="@Icons.Material.Filled.CloudOff" Class="mr-2" />
+                    <strong>No se encontraron datos</strong> en el archivo para la vista previa.
+                </div>
+            </MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="CerrarDialogo" Color="Color.Default">Cancelar</MudButton>
+        <MudButton OnClick="ConfirmarImportacion" 
+                   Color="Color.Primary" 
+                   Variant="Variant.Filled"
+                   Disabled="@(!datosPreview.Any(d => d.Seleccionado))">
+            Importar Seleccionados (@datosPreview.Count(d => d.Seleccionado))
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+</MudContainer>
+
+@code {
+    private bool cargando = false;
+    private bool mostrarDialogo = false;
+    private bool seleccionarTodos = false;
+    private string tipoImportacion = "";
+    private List<ItemPreview> datosPreview = new List<ItemPreview>();
+    
+    private DialogOptions dialogOptions = new DialogOptions 
+    { 
+        MaxWidth = MaxWidth.Large, 
+        FullWidth = true,
+        CloseButton = true
+    };
+
+    private class ItemPreview
+    {
+        public Dictionary<string, string> Datos { get; set; } = new();
+        public bool Seleccionado { get; set; } = true;
+    }
+
+    private async Task ExportarDatos(string tipo)
+    {
+        try
+        {
+            cargando = true;
+            var url = tipo switch
+            {
+                "Autores" => "api/ImportExport/ExportarAutores",
+                "Libros" => "api/ImportExport/ExportarLibros",
+                "Usuarios" => "api/ImportExport/ExportarUsuarios",
+                _ => ""
+            };
+
+            var response = await Http.GetAsync(url);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var bytes = await response.Content.ReadAsByteArrayAsync();
+                var fileName = $"{tipo}_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
+                
+                await JS.InvokeVoidAsync("BlazorDownloadFile", fileName, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", bytes);
+                
+                await Swal.FireAsync("¡Éxito!", $"Archivo de {tipo} exportado correctamente", SweetAlertIcon.Success);
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", $"Error al exportar: {ex.Message}", SweetAlertIcon.Error);
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task SeleccionarArchivoImportar(IBrowserFile archivo, string tipo)
+    {
+        if (archivo == null) return;
+
+        try
+        {
+            cargando = true;
+            tipoImportacion = tipo;
+            datosPreview.Clear();
+            
+            var maxFileSize = 10 * 1024 * 1024; // 10 MB
+            
+            using var content = new MultipartFormDataContent();
+            var fileContent = new StreamContent(archivo.OpenReadStream(maxFileSize));
+            fileContent.Headers.ContentType = new MediaTypeHeaderValue(archivo.ContentType);
+            content.Add(fileContent, "archivo", archivo.Name);
+
+            var response = await Http.PostAsync($"api/ImportExport/VistaPrevia/{tipo}", content);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var resultado = await response.Content.ReadFromJsonAsync<VistaPreviaResponse>();
+                
+                if (resultado?.Datos != null)
+                {
+                    foreach (var dato in resultado.Datos)
+                    {
+                        datosPreview.Add(new ItemPreview
+                        {
+                            Datos = dato,
+                            Seleccionado = true
+                        });
+                    }
+                    
+                    seleccionarTodos = true;
+                    mostrarDialogo = true;
+                }
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                await Swal.FireAsync("Error", $"Error al leer archivo: {error}", SweetAlertIcon.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", $"Error al procesar archivo: {ex.Message}", SweetAlertIcon.Error);
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private void CambiarSeleccionTodos(bool value)
+    {
+        foreach (var item in datosPreview)
+        {
+            item.Seleccionado = value;
+        }
+        StateHasChanged();
+    }
+
+    private async Task ConfirmarImportacion()
+    {
+        var seleccionados = datosPreview.Where(d => d.Seleccionado).ToList();
+
+        if (!seleccionados.Any())
+        {
+            await Swal.FireAsync("Advertencia", "Debes seleccionar al menos un registro", SweetAlertIcon.Warning);
+            return;
+        }
+
+        var confirmacion = await Swal.FireAsync(new SweetAlertOptions
+        {
+            Title = "¿Confirmar Importación?",
+            Text = $"Se importarán {seleccionados.Count} registros de {tipoImportacion}",
+            Icon = SweetAlertIcon.Question,
+            ShowCancelButton = true,
+            ConfirmButtonText = "Sí, importar",
+            CancelButtonText = "Cancelar",
+
+            // 🔥 SOLUCIÓN: Usar el cuerpo del documento como objetivo
+            // Esto fuerza a Swal a renderizarse en la capa más alta (body),
+            // ignorando la capa del diálogo de MudBlazor.
+            Target = "body"
+        });
+
+        if (!confirmacion.IsConfirmed) return;
+
+        try
+        {
+            cargando = true;
+            object datos = null;
+
+            if (tipoImportacion == "Autores")
+            {
+                datos = seleccionados.Select(s => new Autor_DTO
+                {
+                    Id = int.TryParse(s.Datos.GetValueOrDefault("Id", "0"), out int id) ? id : 0,
+                    Nombre = s.Datos.GetValueOrDefault("Nombre", ""),
+                    UrlBiografia = s.Datos.GetValueOrDefault("UrlBiografia", "")
+                }).ToList();
+            }
+            else if (tipoImportacion == "Libros")
+            {
+                var lista = new List<Libro_DTO>();
+                var errores = new List<string>();
+
+                for (int i = 0; i < seleccionados.Count; i++)
+                {
+                    var s = seleccionados[i];
+                    var lib = new Libro_DTO
+                    {
+                        Id = int.TryParse(s.Datos.GetValueOrDefault("Id", "0"), out int id) ? id : 0,
+                        Nombre = s.Datos.GetValueOrDefault("Nombre", "").Trim(),
+                        IdAutor = int.TryParse(s.Datos.GetValueOrDefault("IdAutor", "0"), out int idAutor) ? idAutor : 0,
+                        UrlPortada = s.Datos.GetValueOrDefault("UrlPortada", "").Trim(),
+                        Descripcion = s.Datos.GetValueOrDefault("Descripcion", "").Trim()
+                    };
+
+                    // Validaciones cliente (mismas que el servidor)
+                    if (string.IsNullOrWhiteSpace(lib.Nombre)) errores.Add($"Registro {i + 1}: Nombre vacío");
+                    if (lib.IdAutor <= 0) errores.Add($"Registro {i + 1}: IdAutor inválido");
+                    if (string.IsNullOrWhiteSpace(lib.UrlPortada)) errores.Add($"Registro {i + 1}: UrlPortada vacía");
+                    if (string.IsNullOrWhiteSpace(lib.Descripcion)) errores.Add($"Registro {i + 1}: Descripción vacía");
+
+                    lista.Add(lib);
+                }
+
+                if (errores.Any())
+                {
+                    // Mostrar máximo 10 errores para no saturar la alerta
+                    await Swal.FireAsync("Errores en archivo", string.Join("<br/>", errores.Take(10)), SweetAlertIcon.Error);
+                    return;
+                }
+
+                datos = lista;
+            }
+            else if (tipoImportacion == "Usuarios")
+            {
+                datos = seleccionados.Select(s => new Usuario_DTO
+                {
+                    Id = int.TryParse(s.Datos.GetValueOrDefault("Id", "0"), out int id) ? id : 0,
+                    Nombre = s.Datos.GetValueOrDefault("Nombre", ""),
+                    Apellido = s.Datos.GetValueOrDefault("Apellido", ""),
+                    NombreUsuario = s.Datos.GetValueOrDefault("NombreUsuario", ""),
+                    Email = s.Datos.GetValueOrDefault("Email", ""),
+                    Rol = s.Datos.GetValueOrDefault("Rol", "Cliente"),
+                    Activo = s.Datos.GetValueOrDefault("Activo", "Sí") == "Sí"
+                }).ToList();
+            }
+
+            var url = tipoImportacion switch
+            {
+                "Autores" => "api/ImportExport/ImportarAutores",
+                "Libros" => "api/ImportExport/ImportarLibros",
+                "Usuarios" => "api/ImportExport/ImportarUsuarios",
+                _ => ""
+            };
+
+            var response = await Http.PostAsJsonAsync(url, datos);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var resultado = await response.Content.ReadFromJsonAsync<ResultadoImportacion>();
+
+                var mensajeHtml = $"<strong>Insertados:</strong> {resultado.Insertados}<br/>" +
+                                 $"<strong>Actualizados:</strong> {resultado.Actualizados}";
+
+                if (resultado.Errores?.Any() == true)
+                {
+                    mensajeHtml += $"<br/><br/><strong>Errores ({resultado.Errores.Count}):</strong><br/>" +
+                                  string.Join("<br/>", resultado.Errores.Take(5));
+                }
+
+                await Swal.FireAsync(new SweetAlertOptions
+                {
+                    Title = "Importación Completada",
+                    Html = mensajeHtml,
+                    Icon = SweetAlertIcon.Success
+                });
+
+                CerrarDialogo();
+            }
+            else
+            {
+                // Parsear ProblemDetails para mostrar errores claros (p. ej. [32].Descripcion)
+                var content = await response.Content.ReadAsStringAsync();
+                try
+                {
+                    using var doc = System.Text.Json.JsonDocument.Parse(content);
+                    if (doc.RootElement.TryGetProperty("errors", out var errorsEl))
+                    {
+                        var listaErr = new List<string>();
+                        foreach (var prop in errorsEl.EnumerateObject())
+                        {
+                            foreach (var item in prop.Value.EnumerateArray())
+                            {
+                                listaErr.Add($"{prop.Name}: {item.GetString()}");
+                            }
+                        }
+
+                        await Swal.FireAsync("Error", string.Join("<br/>", listaErr.Take(20)), SweetAlertIcon.Error);
+                    }
+                    else
+                    {
+                        await Swal.FireAsync("Error", $"Error en la importación: {content}", SweetAlertIcon.Error);
+                    }
+                }
+                catch
+                {
+                    await Swal.FireAsync("Error", $"Error en la importación: {content}", SweetAlertIcon.Error);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", $"Error al importar: {ex.Message}", SweetAlertIcon.Error);
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private void CerrarDialogo()
+    {
+        mostrarDialogo = false;
+        datosPreview.Clear();
+        tipoImportacion = "";
+        seleccionarTodos = false;
+    }
+    private void CambiarSeleccionTodos(object value)
+    {
+        bool isChecked = (bool)value;
+        foreach (var item in datosPreview)
+        {
+            item.Seleccionado = isChecked;
+        }
+        StateHasChanged(); // Importante para actualizar el texto del botón de Importar
+    }
+
+    // Clases auxiliares
+    private class VistaPreviaResponse
+    {
+        public List<Dictionary<string, string>> Datos { get; set; }
+        public int TotalRegistros { get; set; }
+    }
+
+    private class ResultadoImportacion
+    {
+        public int Insertados { get; set; }
+        public int Actualizados { get; set; }
+        public List<string> Errores { get; set; }
+        public string Mensaje { get; set; }
+    }
+
+}

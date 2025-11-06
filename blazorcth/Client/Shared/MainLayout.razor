@@ -14,7 +14,7 @@
         <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@ToggleDrawer" />
         <MudText Typo="Typo.h5" Class="ml-3">Biblioteca CTH</MudText>
         <MudSpacer />
-        
+
         @if (AuthService.EstaAutenticado)
         {
             <MudText Typo="Typo.body1" Class="mr-4">
@@ -36,12 +36,17 @@
         <MudNavMenu Style="background-color:#29B6F6; color:white;">
             <MudNavLink Href="/libros" Icon="@Icons.Material.Filled.Book">Libros</MudNavLink>
             <MudNavLink Href="ListaAutores" Icon="@Icons.Material.Filled.Person">Autores</MudNavLink>
-            
+
             @if (AuthService.EsEmpleado())
             {
                 <MudNavGroup Title="Administración" Icon="@Icons.Material.Filled.AdminPanelSettings" Expanded="false">
                     <MudNavLink Href="/registrar" Icon="@Icons.Material.Filled.PersonAdd">Registrar Usuario</MudNavLink>
                     <MudNavLink Href="/usuarios" Icon="@Icons.Material.Filled.People">Ver Usuarios</MudNavLink>
+
+                    @if (AuthService.EsAdmin())
+                    {
+                        <MudNavLink Href="/ImportExport" Icon="@Icons.Material.Filled.ImportExport">Importar/Exportar</MudNavLink>
+                    }
                 </MudNavGroup>
             }
 
