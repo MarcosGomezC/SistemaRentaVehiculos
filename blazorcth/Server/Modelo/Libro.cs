@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations.Schema;
 
-namespace server.Modelo
+namespace BlazorCTH.Server.Modelo
 {
     public class Libro
     {
@@ -16,5 +16,6 @@ namespace server.Modelo
 
         [ForeignKey(nameof(IdAutor))]
         public Autor? Autor { get; set; }
+        public InventarioLibro? Inventario { get; set; }
     }
 }

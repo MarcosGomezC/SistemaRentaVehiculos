@@ -1,0 +1,514 @@
+﻿@page "/Inventario"
+@using BlazorCTH.Shared.DTOS
+@using BlazorCTH.Client.Services
+@inject HttpClient Http
+@inject NavigationManager navegar
+@inject IAuthService AuthService
+@inject SweetAlertService Swal
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-8">
+
+    <MudGrid AlignItems="AlignItems.Center" Class="mb-4">
+        <MudItem xs="12" md="6">
+            <MudButton Icon="@Icons.Material.Filled.ArrowBack"
+                       Variant="Variant.Outlined"
+                       Color="Color.Primary"
+                       OnClick="@(() => navegar.NavigateTo("/GestionBiblioteca"))">
+                Volver al Panel
+            </MudButton>
+        </MudItem>
+        <MudItem xs="12" md="6" Class="d-flex justify-end">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="AbrirDialogoNuevoInventario">
+                Agregar Inventario
+            </MudButton>
+        </MudItem>
+    </MudGrid>
+
+    <MudText Typo="Typo.h4" Class="mb-4 font-weight-bold">
+        📦 Inventario de Libros
+    </MudText>
+
+    <!-- ESTADÍSTICAS RÁPIDAS -->
+    <MudGrid Spacing="3" Class="mb-4">
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="5" Style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <MudCardContent Class="pa-4">
+                    <div class="d-flex align-center justify-space-between white-text">
+                        <div>
+                            <MudText Typo="Typo.h4" Style="color:white;">@inventario.Sum(i => i.CopiasTotales)</MudText>
+                            <MudText Typo="Typo.body2" Style="color:rgba(255,255,255,0.9);">Total Copias</MudText>
+                        </div>
+                        <MudIcon Icon="@Icons.Material.Filled.LibraryBooks" Size="Size.Large" Style="color:rgba(255,255,255,0.7);" />
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="5" Style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                <MudCardContent Class="pa-4">
+                    <div class="d-flex align-center justify-space-between white-text">
+                        <div>
+                            <MudText Typo="Typo.h4" Style="color:white;">@inventario.Sum(i => i.CopiasDisponibles)</MudText>
+                            <MudText Typo="Typo.body2" Style="color:rgba(255,255,255,0.9);">Disponibles</MudText>
+                        </div>
+                        <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Large" Style="color:rgba(255,255,255,0.7);" />
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="5" Style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+                <MudCardContent Class="pa-4">
+                    <div class="d-flex align-center justify-space-between white-text">
+                        <div>
+                            <MudText Typo="Typo.h4" Style="color:white;">@inventario.Sum(i => i.CopiasEnPrestamo)</MudText>
+                            <MudText Typo="Typo.body2" Style="color:rgba(255,255,255,0.9);">En Préstamo</MudText>
+                        </div>
+                        <MudIcon Icon="@Icons.Material.Filled.MenuBook" Size="Size.Large" Style="color:rgba(255,255,255,0.7);" />
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="5" Style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                <MudCardContent Class="pa-4">
+                    <div class="d-flex align-center justify-space-between white-text">
+                        <div>
+                            <MudText Typo="Typo.h4" Style="color:white;">@inventario.Sum(i => i.CopiasReservadas)</MudText>
+                            <MudText Typo="Typo.body2" Style="color:rgba(255,255,255,0.9);">Reservadas</MudText>
+                        </div>
+                        <MudIcon Icon="@Icons.Material.Filled.Bookmark" Size="Size.Large" Style="color:rgba(255,255,255,0.7);" />
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
+
+    <!-- BÚSQUEDA -->
+    <MudCard Elevation="5" Class="mb-4 pa-4">
+        <MudTextField @bind-Value="busqueda"
+                      Label="Buscar libro"
+                      Variant="Variant.Outlined"
+                      Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search"
+                      Immediate="true"
+                      FullWidth="true"
+                      Clearable="true" />
+    </MudCard>
+
+    <!-- TABLA DE INVENTARIO -->
+    @if (cargando)
+    {
+        <div class="d-flex justify-center py-8">
+            <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
+        </div>
+    }
+    else
+    {
+        <MudTable Items="@InventarioFiltrado"
+                  Hover="true"
+                  Breakpoint="Breakpoint.Sm"
+                  Dense="true"
+                  Elevation="10">
+
+            <HeaderContent>
+                <MudTh>Libro</MudTh>
+                <MudTh>Total</MudTh>
+                <MudTh>Disponibles</MudTh>
+                <MudTh>En Préstamo</MudTh>
+                <MudTh>Reservadas</MudTh>
+                <MudTh>Estado</MudTh>
+                <MudTh>Acciones</MudTh>
+            </HeaderContent>
+
+            <RowTemplate>
+                <MudTd DataLabel="Libro">
+                    <MudText Typo="Typo.body2" Class="font-weight-bold">
+                        @context.NombreLibro
+                    </MudText>
+                </MudTd>
+                <MudTd DataLabel="Total">
+                    <MudChip T="string" Size="Size.Small" Color="Color.Default">
+                        @context.CopiasTotales
+                    </MudChip>
+                </MudTd>
+                <MudTd DataLabel="Disponibles">
+                    <MudChip T="string" Size="Size.Small"
+                             Color="@(context.CopiasDisponibles > 0 ? Color.Success : Color.Error)">
+                        @context.CopiasDisponibles
+                    </MudChip>
+                </MudTd>
+                <MudTd DataLabel="En Préstamo">
+                    <MudChip T="string" Size="Size.Small" Color="Color.Info">
+                        @context.CopiasEnPrestamo
+                    </MudChip>
+                </MudTd>
+                <MudTd DataLabel="Reservadas">
+                    <MudChip T="string" Size="Size.Small" Color="Color.Warning">
+                        @context.CopiasReservadas
+                    </MudChip>
+                </MudTd>
+                <MudTd DataLabel="Estado">
+                    @if (context.Disponible)
+                    {
+                        <MudChip T="string" Color="Color.Success" Size="Size.Small" Icon="@Icons.Material.Filled.CheckCircle">
+                            Disponible
+                        </MudChip>
+                    }
+                    else
+                    {
+                        <MudChip T="string" Color="Color.Error" Size="Size.Small" Icon="@Icons.Material.Filled.Cancel">
+                            Sin Stock
+                        </MudChip>
+                    }
+                </MudTd>
+                <MudTd DataLabel="Acciones">
+                    <MudButtonGroup Variant="Variant.Outlined" Size="Size.Small">
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                       Color="Color.Primary"
+                                       Size="Size.Small"
+                                       Title="Editar"
+                                       OnClick="@(() => EditarInventario(context))" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Add"
+                                       Color="Color.Success"
+                                       Size="Size.Small"
+                                       Title="Agregar Copias"
+                                       OnClick="@(() => AgregarCopias(context))" />
+                    </MudButtonGroup>
+                </MudTd>
+            </RowTemplate>
+
+            <NoRecordsContent>
+                <MudText>No hay inventario registrado</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    }
+
+</MudContainer>
+
+<!-- DIÁLOGO NUEVO INVENTARIO -->
+<MudDialog @bind-Visible="mostrarDialogoNuevo">
+    <TitleContent>
+        <MudText Typo="Typo.h5">Agregar Inventario para Libro</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudGrid>
+            <MudItem xs="12">
+                <MudAutocomplete T="Libro_DTO"
+                                 @bind-Value="libroSeleccionado"
+                                 Label="Seleccionar Libro"
+                                 SearchFunc="BuscarLibros"
+                                 ToStringFunc="@(l => l?.Nombre ?? "")"
+                                 Variant="Variant.Outlined"
+                                 AdornmentIcon="@Icons.Material.Filled.Book"
+                                 Required="true">
+                    <ItemTemplate Context="libro">
+                        <MudText>@libro.Nombre - @libro.NombreAutor</MudText>
+                    </ItemTemplate>
+                </MudAutocomplete>
+            </MudItem>
+
+            <MudItem xs="12">
+                <MudNumericField @bind-Value="nuevoInventario.CopiasTotales"
+                                 Label="Número de Copias"
+                                 Variant="Variant.Outlined"
+                                 Min="1"
+                                 Required="true" />
+            </MudItem>
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="CerrarDialogoNuevo">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   OnClick="CrearInventario"
+                   Disabled="@(libroSeleccionado == null)">
+            Agregar
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+<!-- DIÁLOGO EDITAR INVENTARIO -->
+<MudDialog @bind-Visible="mostrarDialogoEditar">
+    <TitleContent>
+        <MudText Typo="Typo.h5">Editar Inventario</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (inventarioEditando != null)
+        {
+            <MudGrid>
+                <MudItem xs="12">
+                    <MudText Typo="Typo.h6" Class="mb-4">@inventarioEditando.NombreLibro</MudText>
+                </MudItem>
+
+                <MudItem xs="12">
+                    <MudNumericField @bind-Value="inventarioEditando.CopiasTotales"
+                                     Label="Total de Copias"
+                                     Variant="Variant.Outlined"
+                                     Min="@(inventarioEditando.CopiasEnPrestamo + inventarioEditando.CopiasReservadas)"
+                                     HelperText="@($"Mínimo: {inventarioEditando.CopiasEnPrestamo + inventarioEditando.CopiasReservadas} (prestadas + reservadas)")"
+                                     Required="true" />
+                </MudItem>
+
+                <MudItem xs="12">
+                    <MudAlert Severity="Severity.Info">
+                        <MudText Typo="Typo.body2">
+                            Disponibles actuales: @inventarioEditando.CopiasDisponibles<br />
+                            En préstamo: @inventarioEditando.CopiasEnPrestamo<br />
+                            Reservadas: @inventarioEditando.CopiasReservadas
+                        </MudText>
+                    </MudAlert>
+                </MudItem>
+            </MudGrid>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="CerrarDialogoEditar">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   OnClick="ActualizarInventario">
+            Guardar Cambios
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+<style>
+    .white-text * {
+        color: white !important;
+    }
+</style>
+
+@code {
+    private List<InventarioLibro_DTO> inventario = new();
+    private List<Libro_DTO> todosLibros = new();
+    private bool cargando = true;
+    private string busqueda = "";
+
+    // Diálogos
+    private bool mostrarDialogoNuevo = false;
+    private bool mostrarDialogoEditar = false;
+    private Libro_DTO libroSeleccionado;
+    private InventarioLibro_DTO nuevoInventario = new();
+    private InventarioLibro_DTO inventarioEditando;
+
+    private IEnumerable<InventarioLibro_DTO> InventarioFiltrado
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(busqueda))
+                return inventario;
+
+            return inventario.Where(i =>
+                i.NombreLibro.Contains(busqueda, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthService.EsEmpleado())
+        {
+            navegar.NavigateTo("/libros");
+            return;
+        }
+
+        await CargarDatos();
+    }
+
+    private async Task CargarDatos()
+    {
+        await Task.WhenAll(
+            CargarInventario(),
+            CargarLibros()
+        );
+    }
+
+    private async Task CargarInventario()
+    {
+        try
+        {
+            cargando = true;
+            inventario = await Http.GetFromJsonAsync<List<InventarioLibro_DTO>>("api/BibliotecaGestion/Inventario");
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", $"Error al cargar inventario: {ex.Message}", SweetAlertIcon.Error);
+            inventario = new();
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task CargarLibros()
+    {
+        try
+        {
+            todosLibros = await Http.GetFromJsonAsync<List<Libro_DTO>>("api/libro/GetLibros");
+        }
+        catch
+        {
+            todosLibros = new();
+        }
+    }
+
+    private void AbrirDialogoNuevoInventario()
+    {
+        libroSeleccionado = null;
+        nuevoInventario = new InventarioLibro_DTO { CopiasTotales = 1 };
+        mostrarDialogoNuevo = true;
+    }
+
+    private void CerrarDialogoNuevo()
+    {
+        mostrarDialogoNuevo = false;
+    }
+
+    private async Task<IEnumerable<Libro_DTO>> BuscarLibros(string value, CancellationToken token)
+    {
+        await Task.Delay(100, token);
+
+        // Filtrar libros que ya tienen inventario
+        var librosConInventario = inventario.Select(i => i.IdLibro).ToHashSet();
+        var librosSinInventario = todosLibros.Where(l => !librosConInventario.Contains(l.Id));
+
+        if (string.IsNullOrEmpty(value))
+            return librosSinInventario.Take(10);
+
+        return librosSinInventario
+            .Where(l => l.Nombre.Contains(value, StringComparison.OrdinalIgnoreCase) ||
+                       l.NombreAutor.Contains(value, StringComparison.OrdinalIgnoreCase))
+            .Take(10);
+    }
+
+    private async Task CrearInventario()
+    {
+        if (libroSeleccionado == null)
+        {
+            await Swal.FireAsync("Advertencia", "Selecciona un libro", SweetAlertIcon.Warning);
+            return;
+        }
+
+        try
+        {
+            nuevoInventario.IdLibro = libroSeleccionado.Id;
+
+            var response = await Http.PostAsJsonAsync("api/BibliotecaGestion/Inventario", nuevoInventario);
+
+            if (response.IsSuccessStatusCode)
+            {
+                await Swal.FireAsync("¡Éxito!", "Inventario creado correctamente", SweetAlertIcon.Success);
+                CerrarDialogoNuevo();
+                await CargarInventario();
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                await Swal.FireAsync("Error", error, SweetAlertIcon.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", $"Error al crear inventario: {ex.Message}", SweetAlertIcon.Error);
+        }
+    }
+
+    private void EditarInventario(InventarioLibro_DTO item)
+    {
+        inventarioEditando = new InventarioLibro_DTO
+        {
+            Id = item.Id,
+            IdLibro = item.IdLibro,
+            NombreLibro = item.NombreLibro,
+            CopiasTotales = item.CopiasTotales,
+            CopiasDisponibles = item.CopiasDisponibles,
+            CopiasEnPrestamo = item.CopiasEnPrestamo,
+            CopiasReservadas = item.CopiasReservadas
+        };
+        mostrarDialogoEditar = true;
+    }
+
+    private void CerrarDialogoEditar()
+    {
+        mostrarDialogoEditar = false;
+        inventarioEditando = null;
+    }
+
+    private async Task ActualizarInventario()
+    {
+        if (inventarioEditando == null) return;
+
+        try
+        {
+            var response = await Http.PutAsJsonAsync($"api/BibliotecaGestion/Inventario/{inventarioEditando.Id}", inventarioEditando);
+
+            if (response.IsSuccessStatusCode)
+            {
+                await Swal.FireAsync("¡Actualizado!", "Inventario actualizado correctamente", SweetAlertIcon.Success);
+                CerrarDialogoEditar();
+                await CargarInventario();
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                await Swal.FireAsync("Error", error, SweetAlertIcon.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", $"Error al actualizar: {ex.Message}", SweetAlertIcon.Error);
+        }
+    }
+
+    private async Task AgregarCopias(InventarioLibro_DTO item)
+    {
+        var result = await Swal.FireAsync(new SweetAlertOptions
+        {
+            Title = "Agregar Copias",
+            Text = $"Copias actuales: {item.CopiasTotales}",
+            Input = SweetAlertInputType.Number,
+            InputPlaceholder = "Cantidad a agregar",
+            ShowCancelButton = true,
+            ConfirmButtonText = "Agregar",
+            CancelButtonText = "Cancelar",
+            // 🛑 CAMBIO AQUÍ: Envuelve la lambda dentro de InputValidatorCallback
+            InputValidator = new InputValidatorCallback((input) =>
+            {
+                if (string.IsNullOrEmpty(input) || !int.TryParse(input, out int value) || value <= 0)
+                    return "Ingresa un número válido mayor a 0";
+                return null;
+            })
+        });
+
+        int cantidad = 0;
+        if (result.IsConfirmed && int.TryParse(result.Value, out cantidad))
+        {
+            item.CopiasTotales += cantidad;
+            await ActualizarInventarioDirecto(item);
+        }
+    }
+
+    private async Task ActualizarInventarioDirecto(InventarioLibro_DTO item)
+    {
+        try
+        {
+            var response = await Http.PutAsJsonAsync($"api/BibliotecaGestion/Inventario/{item.Id}", item);
+
+            if (response.IsSuccessStatusCode)
+            {
+                await Swal.FireAsync("¡Actualizado!", "Copias agregadas correctamente", SweetAlertIcon.Success);
+                await CargarInventario();
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", $"Error: {ex.Message}", SweetAlertIcon.Error);
+        }
+    }
+}

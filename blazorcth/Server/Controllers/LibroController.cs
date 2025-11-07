@@ -1,10 +1,9 @@
-﻿using BlazorCTH.Shared.DTOS;
+﻿using BlazorCTH.Server.Modelo;
+using BlazorCTH.Shared.DTOS;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using server.DAL;
-using server.Modelo;
-
 
 namespace server.Controllers
 {
@@ -19,110 +18,136 @@ namespace server.Controllers
         }
 
         [HttpGet("GetLibros")]
-        public async Task<ActionResult> GetLibros()
+        public async Task<ActionResult<List<Libro_DTO>>> GetLibros()
         {
-            List<Libro_DTO> libros = await _db.Libros.Where(l=> !string.IsNullOrWhiteSpace(l.UrlPortada)).Select(l =>
-               new Libro_DTO
-               {
-                   Id = l.Id,
-                   Nombre = l.Nombre,
-                   IdAutor = l.IdAutor,
-                   NombreAutor = _db.Autors.Where(a => a.Id == l.IdAutor).Select(a => a.Nombre).FirstOrDefault(),
-                   UrlPortada = l.UrlPortada,
-                   Descripcion = l.Descripcion
-               }
-               ).ToListAsync();
-            if (!libros.Any())
-            {
-                return BadRequest("No hay Libros");
-            }
+            var libros = await _db.Libros
+                .Where(l => !string.IsNullOrWhiteSpace(l.UrlPortada))
+                .Select(l => new Libro_DTO
+                {
+                    Id = l.Id,
+                    Nombre = l.Nombre,
+                    IdAutor = l.IdAutor,
+                    NombreAutor = _db.Autors.Where(a => a.Id == l.IdAutor).Select(a => a.Nombre).FirstOrDefault(),
+                    UrlPortada = l.UrlPortada,
+                    Descripcion = l.Descripcion
+                })
+                .ToListAsync();
+
+            // Devolver 200 con la lista (vacía si no hay resultados)
             return Ok(libros);
         }
+
         [HttpGet("GetLibro/{idLibro}")]
-        public async Task<ActionResult> GetLibro(int idLibro)
+        public async Task<ActionResult<Libro_DTO>> GetLibro(int idLibro)
         {
-            Libro_DTO libros = await _db.Libros.Where(l => !string.IsNullOrWhiteSpace(l.UrlPortada)&& l.Id == idLibro).Select(l =>
-               new Libro_DTO
-               {
-                   Id = l.Id,
-                   Nombre = l.Nombre,
-                   IdAutor = l.IdAutor,
-                   NombreAutor = _db.Autors.Where(a => a.Id == l.IdAutor).Select(a => a.Nombre).FirstOrDefault(),
-                   UrlPortada = l.UrlPortada,
-                   Descripcion = l.Descripcion
-               }
-               ).FirstOrDefaultAsync();
-            if (libros.Id == 0)
-            {
-                return BadRequest("No hay Libros");
-            }
-            return Ok(libros);
+            var libro = await _db.Libros
+                .Where(l => !string.IsNullOrWhiteSpace(l.UrlPortada) && l.Id == idLibro)
+                .Select(l => new Libro_DTO
+                {
+                    Id = l.Id,
+                    Nombre = l.Nombre,
+                    IdAutor = l.IdAutor,
+                    NombreAutor = _db.Autors.Where(a => a.Id == l.IdAutor).Select(a => a.Nombre).FirstOrDefault(),
+                    UrlPortada = l.UrlPortada,
+                    Descripcion = l.Descripcion
+                })
+                .FirstOrDefaultAsync();
+
+            if (libro == null)
+                return NotFound("Libro no encontrado");
+
+            return Ok(libro);
         }
+
         [HttpPost("CrearLibros")]
-        public async Task<ActionResult<Libro_DTO>> CrearLibros(Libro_DTO libro)
+        public async Task<ActionResult<Libro_DTO>> CrearLibros([FromBody] Libro_DTO libro)
         {
             var NuevoLibro = new Libro
             {
-                Id = libro.Id,
                 Nombre = libro.Nombre,
                 IdAutor = libro.IdAutor,
                 UrlPortada = libro.UrlPortada,
                 Descripcion = libro.Descripcion,
-                
-
+                Inventario = new InventarioLibro
+                {
+                    CopiasDisponibles = 0,
+                    CopiasEnPrestamo = 0,
+                    CopiasReservadas = 0,
+                    CopiasTotales = 0
+                }
             };
+
             _db.Libros.Add(NuevoLibro);
             await _db.SaveChangesAsync();
-            return Ok("Libro Agregado Correctamente");
 
-        }
-        [HttpDelete("Borrar/{Id}")]
-        public async Task<ActionResult<List<Libro>>> BorrarLibro(int id)
-        { 
-            var libro =await _db.Libros.FirstOrDefaultAsync(l => l.Id == id);
-            if (libro == null)
+            var createdDto = new Libro_DTO
             {
+                Id = NuevoLibro.Id,
+                Nombre = NuevoLibro.Nombre,
+                IdAutor = NuevoLibro.IdAutor,
+                NombreAutor = _db.Autors.Where(a => a.Id == NuevoLibro.IdAutor).Select(a => a.Nombre).FirstOrDefault(),
+                UrlPortada = NuevoLibro.UrlPortada,
+                Descripcion = NuevoLibro.Descripcion
+            };
+
+            return CreatedAtAction(nameof(GetLibro), new { idLibro = NuevoLibro.Id }, createdDto);
+        }
+
+        [HttpDelete("Borrar/{id}")]
+        public async Task<IActionResult> BorrarLibro(int id)
+        {
+            var libro = await _db.Libros.FindAsync(id);
+            if (libro == null)
                 return NotFound("Libro no encontrado");
-            }
+
             _db.Libros.Remove(libro);
             await _db.SaveChangesAsync();
-            return Ok(await GetLibros());
+            return NoContent();
         }
 
-        [HttpPut("Actualizar/{Id}")]
-        public async Task<ActionResult<Libro_DTO>> UpdateLibro(Libro_DTO dto, int Id)
+        [HttpPut("Actualizar/{id}")]
+        public async Task<ActionResult<Libro_DTO>> UpdateLibro(int id, [FromBody] Libro_DTO dto)
         {
-            var libro = await _db.Libros.FirstOrDefaultAsync(l => l.Id == Id);
+            var libro = await _db.Libros.FindAsync(id);
+            if (libro == null) return NotFound();
+
             libro.Nombre = dto.Nombre;
             libro.IdAutor = dto.IdAutor;
             libro.UrlPortada = dto.UrlPortada;
             libro.Descripcion = dto.Descripcion;
             await _db.SaveChangesAsync();
-            return Ok(libro);
+
+            var updatedDto = new Libro_DTO
+            {
+                Id = libro.Id,
+                Nombre = libro.Nombre,
+                IdAutor = libro.IdAutor,
+                NombreAutor = _db.Autors.Where(a => a.Id == libro.IdAutor).Select(a => a.Nombre).FirstOrDefault(),
+                UrlPortada = libro.UrlPortada,
+                Descripcion = libro.Descripcion
+            };
+
+            return Ok(updatedDto);
         }
 
-        [HttpGet ("BuscarLibro/{busqueda}")]
-        public async Task<List<Libro_DTO>> GetLibro(string busqueda)
+        [HttpGet("BuscarLibro/{busqueda}")]
+        public async Task<ActionResult<List<Libro_DTO>>> BuscarLibro(string busqueda)
         {
-            var libros = (from l in _db.Libros
+            var libros = await (from l in _db.Libros
                           join a in _db.Autors on l.IdAutor equals a.Id
-                          where l.Nombre.Contains(busqueda)|| a.Nombre.Contains(busqueda)
+                          where l.Nombre.Contains(busqueda) || a.Nombre.Contains(busqueda)
                           select new Libro_DTO
                           {
                               Id = l.Id,
                               Nombre = l.Nombre,
                               IdAutor = l.IdAutor,
-                              NombreAutor = _db.Autors.Where(a => a.Id == l.IdAutor).Select(a => a.Nombre).FirstOrDefault(),
+                              NombreAutor = a.Nombre,
                               UrlPortada = l.UrlPortada,
                               Descripcion = l.Descripcion
                           }
-                ).ToList();     
-            return libros;
+                ).ToListAsync();
+
+            return Ok(libros);
         }
-
-        
-
-
-        
     }
 }

@@ -1,0 +1,592 @@
+﻿@page "/Prestamos"
+@using BlazorCTH.Shared.DTOS
+@using BlazorCTH.Client.Services
+@inject HttpClient Http
+@inject NavigationManager navegar
+@inject IAuthService AuthService
+@inject SweetAlertService Swal
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-8">
+
+    <MudGrid AlignItems="AlignItems.Center" Class="mb-4">
+        <MudItem xs="12" md="6">
+            <MudButton Icon="@Icons.Material.Filled.ArrowBack"
+                       Variant="Variant.Outlined"
+                       Color="Color.Primary"
+                       OnClick="@(() => navegar.NavigateTo("/GestionBiblioteca"))">
+                Volver al Panel
+            </MudButton>
+        </MudItem>
+        <MudItem xs="12" md="6" Class="d-flex justify-end">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="AbrirDialogoNuevoPrestamo">
+                Nuevo Préstamo
+            </MudButton>
+        </MudItem>
+    </MudGrid>
+
+    <MudText Typo="Typo.h4" Class="mb-4 font-weight-bold">
+        📖 Gestión de Préstamos
+    </MudText>
+
+    <!-- FILTROS -->
+    <MudCard Elevation="5" Class="mb-4 pa-4">
+        <MudGrid>
+            <MudItem xs="12" md="4">
+                <MudTextField @bind-Value="busqueda"
+                              Label="Buscar por usuario o libro"
+                              Variant="Variant.Outlined"
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Search"
+                              Immediate="true"
+                              Clearable="true" />
+            </MudItem>
+            <MudItem xs="12" md="3">
+                <MudSelect @bind-Value="filtroEstado"
+                           Label="Estado"
+                           Variant="Variant.Outlined"
+                           T="string"
+                           Clearable="true">
+                    <MudSelectItem Value="@("Todos")">Todos</MudSelectItem>
+                    <MudSelectItem Value="@("Activo")">Activos</MudSelectItem>
+                    <MudSelectItem Value="@("Atrasado")">Atrasados</MudSelectItem>
+                    <MudSelectItem Value="@("Devuelto")">Devueltos</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" md="2">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           FullWidth="true"
+                           OnClick="CargarPrestamos">
+                    Filtrar
+                </MudButton>
+            </MudItem>
+            <MudItem xs="12" md="3">
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Secondary"
+                           FullWidth="true"
+                           OnClick="ActualizarEstados">
+                    Actualizar Estados
+                </MudButton>
+            </MudItem>
+        </MudGrid>
+    </MudCard>
+
+    <!-- TABLA DE PRÉSTAMOS -->
+    @if (cargando)
+    {
+        <div class="d-flex justify-center py-8">
+            <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
+        </div>
+    }
+    else
+    {
+        <MudTable Items="@PrestamosFiltrados"
+                  Hover="true"
+                  Breakpoint="Breakpoint.Sm"
+                  Dense="true"
+                  Elevation="10">
+
+            <HeaderContent>
+                <MudTh>Usuario</MudTh>
+                <MudTh>Libro</MudTh>
+                <MudTh>Fecha Préstamo</MudTh>
+                <MudTh>Fecha Devolución</MudTh>
+                <MudTh>Estado</MudTh>
+                <MudTh>Días Restantes</MudTh>
+                <MudTh>Multa</MudTh>
+                <MudTh>Acciones</MudTh>
+            </HeaderContent>
+
+            <RowTemplate>
+                <MudTd DataLabel="Usuario">
+                    <div class="d-flex align-center">
+                        <MudAvatar Color="Color.Primary" Size="Size.Small" Class="mr-2">
+                            @context.NombreUsuario.Substring(0, 1).ToUpper()
+                        </MudAvatar>
+                        @context.NombreUsuario
+                    </div>
+                </MudTd>
+                <MudTd DataLabel="Libro">
+                    <div class="d-flex align-center">
+                        @if (!string.IsNullOrEmpty(context.UrlPortada))
+                        {
+                            <MudAvatar Image="@context.UrlPortada" Square="true" Size="Size.Small" Class="mr-2" />
+                        }
+                        <MudText Typo="Typo.body2">@context.NombreLibro</MudText>
+                    </div>
+                </MudTd>
+                <MudTd DataLabel="Fecha Préstamo">
+                    @context.FechaPrestamo.ToString("dd/MM/yyyy")
+                </MudTd>
+                <MudTd DataLabel="Fecha Devolución">
+                    @context.FechaDevolucionEsperada.ToString("dd/MM/yyyy")
+                </MudTd>
+                <MudTd DataLabel="Estado">
+                    <MudChip T="string"
+                             Color="@ObtenerColorEstado(context.Estado)"
+                             Size="Size.Small">
+                        @context.Estado
+                    </MudChip>
+                </MudTd>
+                <MudTd DataLabel="Días Restantes">
+                    @if (context.Estado == "Activo" || context.Estado == "Atrasado")
+                    {
+                        <MudText Color="@(context.DiasRestantes < 0 ? Color.Error : context.DiasRestantes <= 3 ? Color.Warning : Color.Success)">
+                            @(context.DiasRestantes < 0 ? $"{Math.Abs(context.DiasRestantes)} días atrasado" : $"{context.DiasRestantes} días")
+                        </MudText>
+                    }
+                    else
+                    {
+                        <MudText>-</MudText>
+                    }
+                </MudTd>
+                <MudTd DataLabel="Multa">
+                    @if (context.MontoMulta.HasValue && context.MontoMulta > 0)
+                    {
+                        <div>
+                            <MudText Typo="Typo.body2" Color="Color.Error">
+                                $@context.MontoMulta.Value.ToString("F2")
+                            </MudText>
+                            @if (!context.MultaPagada)
+                            {
+                                <MudChip T="string" Size="Size.Small" Color="Color.Error">Pendiente</MudChip>
+                            }
+                            else
+                            {
+                                <MudChip T="string" Size="Size.Small" Color="Color.Success">Pagada</MudChip>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <MudText>Sin multa</MudText>
+                    }
+                </MudTd>
+                <MudTd DataLabel="Acciones">
+                    <MudButtonGroup Variant="Variant.Outlined" Size="Size.Small">
+                        @if (context.Estado == "Activo" || context.Estado == "Atrasado")
+                        {
+                            <MudIconButton Icon="@Icons.Material.Filled.AssignmentReturn"
+                                           Color="Color.Success"
+                                           Size="Size.Small"
+                                           Title="Devolver"
+                                           OnClick="@(() => DevolverLibro(context.Id))" />
+
+                            @if (context.PuedeRenovar)
+                            {
+                                <MudIconButton Icon="@Icons.Material.Filled.Autorenew"
+                                               Color="Color.Info"
+                                               Size="Size.Small"
+                                               Title="Renovar"
+                                               OnClick="@(() => RenovarPrestamo(context.Id))" />
+                            }
+                        }
+
+                        @if (context.MontoMulta.HasValue && context.MontoMulta > 0 && !context.MultaPagada)
+                        {
+                            <MudIconButton Icon="@Icons.Material.Filled.Payment"
+                                           Color="Color.Warning"
+                                           Size="Size.Small"
+                                           Title="Pagar Multa"
+                                           OnClick="@(() => PagarMulta(context.Id))" />
+                        }
+                    </MudButtonGroup>
+                </MudTd>
+            </RowTemplate>
+
+            <NoRecordsContent>
+                <MudText>No se encontraron préstamos</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    }
+
+</MudContainer>
+
+<!-- DIÁLOGO NUEVO PRÉSTAMO -->
+<MudDialog @bind-Visible="mostrarDialogoNuevo">
+    <TitleContent>
+        <MudText Typo="Typo.h5">Crear Nuevo Préstamo</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudGrid>
+            <MudItem xs="12">
+                <MudAutocomplete T="Usuario_DTO"
+                                 @bind-Value="usuarioSeleccionado"
+                                 Label="Usuario"
+                                 SearchFunc="BuscarUsuarios"
+                                 ToStringFunc="@(u => u?.NombreUsuario ?? "")"
+                                 Variant="Variant.Outlined"
+                                 AdornmentIcon="@Icons.Material.Filled.Person"
+                                 Required="true">
+                    <ItemTemplate Context="usuario">
+                        <MudText>@usuario.NombreUsuario - @usuario.Email</MudText>
+                    </ItemTemplate>
+                </MudAutocomplete>
+            </MudItem>
+
+            <MudItem xs="12">
+                <MudAutocomplete T="Libro_DTO"
+                                 @bind-Value="libroSeleccionado"
+                                 Label="Libro"
+                                 SearchFunc="BuscarLibros"
+                                 ToStringFunc="@(l => l?.Nombre ?? "")"
+                                 Variant="Variant.Outlined"
+                                 AdornmentIcon="@Icons.Material.Filled.Book"
+                                 Required="true">
+                    <ItemTemplate Context="libro">
+                        <div class="d-flex align-center">
+                            @if (!string.IsNullOrEmpty(libro.UrlPortada))
+                            {
+                                <MudAvatar Image="@libro.UrlPortada" Square="true" Size="Size.Small" Class="mr-2" />
+                            }
+                            <div>
+                                <MudText>@libro.Nombre</MudText>
+                                <MudText Typo="Typo.caption">@libro.NombreAutor</MudText>
+                            </div>
+                        </div>
+                    </ItemTemplate>
+                </MudAutocomplete>
+            </MudItem>
+
+            @if (libroSeleccionado != null)
+            {
+                <MudItem xs="12">
+                    <MudAlert Severity="@(libroSeleccionado.EstaDisponible? Severity.Success: Severity.Warning)">
+                        Copias disponibles: @libroSeleccionado.CopiasDisponibles
+                    </MudAlert>
+                </MudItem>
+            }
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="CerrarDialogoNuevo">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   OnClick="CrearPrestamo"
+                   Disabled="@(usuarioSeleccionado == null || libroSeleccionado == null)">
+            Crear Préstamo
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private List<Prestamo_DTO> prestamos = new();
+    private List<Usuario_DTO> todosUsuarios = new();
+    private List<Libro_DTO> todosLibros = new();
+    private bool cargando = true;
+    private string busqueda = "";
+    private string filtroEstado = "Todos";
+
+    // Diálogo nuevo préstamo
+    private bool mostrarDialogoNuevo = false;
+    private Usuario_DTO usuarioSeleccionado;
+    private Libro_DTO libroSeleccionado;
+
+    private IEnumerable<Prestamo_DTO> PrestamosFiltrados
+    {
+        get
+        {
+            var resultado = prestamos.AsEnumerable();
+
+            if (!string.IsNullOrWhiteSpace(busqueda))
+            {
+                resultado = resultado.Where(p =>
+                    p.NombreUsuario.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ||
+                    p.NombreLibro.Contains(busqueda, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (filtroEstado != "Todos")
+            {
+                resultado = resultado.Where(p => p.Estado == filtroEstado);
+            }
+
+            return resultado.OrderByDescending(p => p.FechaPrestamo);
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthService.EsEmpleado())
+        {
+            navegar.NavigateTo("/libros");
+            return;
+        }
+
+        await CargarDatos();
+    }
+
+    private async Task CargarDatos()
+    {
+        await Task.WhenAll(
+            CargarPrestamos(),
+            CargarUsuarios(),
+            CargarLibros()
+        );
+    }
+
+    private async Task CargarPrestamos()
+    {
+        try
+        {
+            cargando = true;
+            prestamos = await Http.GetFromJsonAsync<List<Prestamo_DTO>>("api/Prestamo/Todos");
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", $"Error al cargar préstamos: {ex.Message}", SweetAlertIcon.Error);
+            prestamos = new();
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task CargarUsuarios()
+    {
+        try
+        {
+            todosUsuarios = await Http.GetFromJsonAsync<List<Usuario_DTO>>("api/usuario/GetUsuarios");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al cargar usuarios: {ex.Message}");
+            todosUsuarios = new();
+        }
+    }
+
+    private async Task CargarLibros()
+    {
+        try
+        {
+            todosLibros = await Http.GetFromJsonAsync<List<Libro_DTO>>("api/libro/GetLibros");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al cargar libros: {ex.Message}");
+            todosLibros = new();
+        }
+    }
+
+    private Color ObtenerColorEstado(string estado)
+    {
+        return estado switch
+        {
+            "Activo" => Color.Info,
+            "Atrasado" => Color.Error,
+            "Devuelto" => Color.Success,
+            "Renovado" => Color.Warning,
+            _ => Color.Default
+        };
+    }
+
+    private void AbrirDialogoNuevoPrestamo()
+    {
+        usuarioSeleccionado = null;
+        libroSeleccionado = null;
+        mostrarDialogoNuevo = true;
+    }
+
+    private void CerrarDialogoNuevo()
+    {
+        mostrarDialogoNuevo = false;
+    }
+
+    private async Task<IEnumerable<Usuario_DTO>> BuscarUsuarios(string value, CancellationToken token)
+    {
+        await Task.Delay(100, token);
+
+        if (string.IsNullOrEmpty(value))
+            return todosUsuarios.Where(u => u.Activo).Take(10);
+
+        return todosUsuarios
+            .Where(u => u.Activo && (
+                u.NombreUsuario.Contains(value, StringComparison.OrdinalIgnoreCase) ||
+                u.Email.Contains(value, StringComparison.OrdinalIgnoreCase)))
+            .Take(10);
+    }
+
+    private async Task<IEnumerable<Libro_DTO>> BuscarLibros(string value, CancellationToken token)
+    {
+        await Task.Delay(100, token);
+
+        if (string.IsNullOrEmpty(value))
+            return todosLibros.Take(10);
+
+        return todosLibros
+            .Where(l => l.Nombre.Contains(value, StringComparison.OrdinalIgnoreCase) ||
+                       l.NombreAutor.Contains(value, StringComparison.OrdinalIgnoreCase))
+            .Take(10);
+    }
+
+    private async Task CrearPrestamo()
+    {
+        if (usuarioSeleccionado == null || libroSeleccionado == null)
+        {
+            await Swal.FireAsync("Advertencia", "Selecciona usuario y libro", SweetAlertIcon.Warning);
+            return;
+        }
+
+        try
+        {
+            var dto = new CrearPrestamo_DTO
+            {
+                IdUsuario = usuarioSeleccionado.Id,
+                IdLibro = libroSeleccionado.Id
+            };
+
+            var response = await Http.PostAsJsonAsync("api/Prestamo/Crear", dto);
+
+            if (response.IsSuccessStatusCode)
+            {
+                await Swal.FireAsync("¡Éxito!", "Préstamo creado correctamente", SweetAlertIcon.Success);
+                CerrarDialogoNuevo();
+                await CargarPrestamos();
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                await Swal.FireAsync("Error", error, SweetAlertIcon.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", $"Error al crear préstamo: {ex.Message}", SweetAlertIcon.Error);
+        }
+    }
+
+    private async Task DevolverLibro(int idPrestamo)
+    {
+        var confirmacion = await Swal.FireAsync(new SweetAlertOptions
+        {
+            Title = "¿Confirmar devolución?",
+            Text = "Se registrará la devolución del libro",
+            Icon = SweetAlertIcon.Question,
+            ShowCancelButton = true,
+            ConfirmButtonText = "Sí, devolver",
+            CancelButtonText = "Cancelar"
+        });
+
+        if (!confirmacion.IsConfirmed) return;
+
+        try
+        {
+            var response = await Http.PutAsync($"api/Prestamo/Devolver/{idPrestamo}", null);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var resultado = await response.Content.ReadFromJsonAsync<dynamic>();
+
+                await Swal.FireAsync("¡Devuelto!",
+                    resultado.TieneMulta ? $"Libro devuelto. Multa: ${resultado.MontoMulta:F2}" : "Libro devuelto sin multas",
+                    SweetAlertIcon.Success);
+
+                await CargarPrestamos();
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                await Swal.FireAsync("Error", error, SweetAlertIcon.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", $"Error al devolver: {ex.Message}", SweetAlertIcon.Error);
+        }
+    }
+
+    private async Task RenovarPrestamo(int idPrestamo)
+    {
+        var confirmacion = await Swal.FireAsync(new SweetAlertOptions
+        {
+            Title = "¿Renovar préstamo?",
+            Text = "Se extenderá el plazo de devolución",
+            Icon = SweetAlertIcon.Question,
+            ShowCancelButton = true,
+            ConfirmButtonText = "Sí, renovar",
+            CancelButtonText = "Cancelar"
+        });
+
+        if (!confirmacion.IsConfirmed) return;
+
+        try
+        {
+            var response = await Http.PutAsync($"api/Prestamo/Renovar/{idPrestamo}", null);
+
+            if (response.IsSuccessStatusCode)
+            {
+                await Swal.FireAsync("¡Renovado!", "Préstamo renovado exitosamente", SweetAlertIcon.Success);
+                await CargarPrestamos();
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                await Swal.FireAsync("Error", error, SweetAlertIcon.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", $"Error al renovar: {ex.Message}", SweetAlertIcon.Error);
+        }
+    }
+
+    private async Task PagarMulta(int idPrestamo)
+    {
+        var prestamo = prestamos.FirstOrDefault(p => p.Id == idPrestamo);
+        if (prestamo == null) return;
+
+        var confirmacion = await Swal.FireAsync(new SweetAlertOptions
+        {
+            Title = "¿Confirmar pago?",
+            Text = $"Se pagará la multa de ${prestamo.MontoMulta:F2}",
+            Icon = SweetAlertIcon.Question,
+            ShowCancelButton = true,
+            ConfirmButtonText = "Sí, pagar",
+            CancelButtonText = "Cancelar"
+        });
+
+        if (!confirmacion.IsConfirmed) return;
+
+        try
+        {
+            var response = await Http.PutAsync($"api/Prestamo/PagarMulta/{idPrestamo}", null);
+
+            if (response.IsSuccessStatusCode)
+            {
+                await Swal.FireAsync("¡Pagado!", "Multa pagada exitosamente", SweetAlertIcon.Success);
+                await CargarPrestamos();
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                await Swal.FireAsync("Error", error, SweetAlertIcon.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", $"Error al pagar: {ex.Message}", SweetAlertIcon.Error);
+        }
+    }
+
+    private async Task ActualizarEstados()
+    {
+        try
+        {
+            var response = await Http.PostAsync("api/Prestamo/ActualizarEstados", null);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var mensaje = await response.Content.ReadAsStringAsync();
+                await Swal.FireAsync("Actualizado", mensaje, SweetAlertIcon.Success);
+                await CargarPrestamos();
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", $"Error: {ex.Message}", SweetAlertIcon.Error);
+        }
+    }
+}

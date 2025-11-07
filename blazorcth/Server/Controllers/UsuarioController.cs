@@ -3,7 +3,6 @@ using BlazorCTH.Shared.DTOS;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using server.DAL;
-using server.Modelo;
 using server.Services;
 
 namespace BlazorCTH.Server.Controllers

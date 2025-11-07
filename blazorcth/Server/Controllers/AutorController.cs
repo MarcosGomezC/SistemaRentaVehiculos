@@ -1,9 +1,10 @@
-﻿using BlazorCTH.Shared.DTOS;
+﻿using BlazorCTH.Server.Modelo;
+using BlazorCTH.Shared.DTOS;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using server.DAL;
-using server.Modelo;
+
 
 using System.Runtime.CompilerServices;
 

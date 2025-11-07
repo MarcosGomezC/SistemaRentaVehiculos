@@ -1,0 +1,591 @@
+﻿@page "/Reservas"
+@using BlazorCTH.Shared.DTOS
+@using BlazorCTH.Client.Services
+@inject HttpClient Http
+@inject NavigationManager navegar
+@inject IAuthService AuthService
+@inject SweetAlertService Swal
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-8">
+
+    <MudGrid AlignItems="AlignItems.Center" Class="mb-4">
+        <MudItem xs="12" md="6">
+            <MudButton Icon="@Icons.Material.Filled.ArrowBack"
+                       Variant="Variant.Outlined"
+                       Color="Color.Primary"
+                       OnClick="@(() => navegar.NavigateTo("/GestionBiblioteca"))">
+                Volver al Panel
+            </MudButton>
+        </MudItem>
+        <MudItem xs="12" md="6" Class="d-flex justify-end">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="AbrirDialogoNuevaReserva">
+                Nueva Reserva
+            </MudButton>
+        </MudItem>
+    </MudGrid>
+
+    <MudText Typo="Typo.h4" Class="mb-4 font-weight-bold">
+        📌 Gestión de Reservas
+    </MudText>
+
+    <!-- FILTROS -->
+    <MudCard Elevation="5" Class="mb-4 pa-4">
+        <MudGrid>
+            <MudItem xs="12" md="5">
+                <MudTextField @bind-Value="busqueda"
+                              Label="Buscar por usuario o libro"
+                              Variant="Variant.Outlined"
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Search"
+                              Immediate="true"
+                              Clearable="true" />
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MudSelect @bind-Value="filtroEstado"
+                           Label="Estado"
+                           Variant="Variant.Outlined"
+                           T="string"
+                           Clearable="true">
+                    <MudSelectItem Value="@("Todos")">Todos</MudSelectItem>
+                    <MudSelectItem Value="@("EnCola")">En Cola</MudSelectItem>
+                    <MudSelectItem Value="@("Disponible")">Disponible</MudSelectItem>
+                    <MudSelectItem Value="@("Recogido")">Recogido</MudSelectItem>
+                    <MudSelectItem Value="@("Expirado")">Expirado</MudSelectItem>
+                    <MudSelectItem Value="@("Cancelado")">Cancelado</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" md="3">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           FullWidth="true"
+                           OnClick="CargarReservas">
+                    Filtrar
+                </MudButton>
+            </MudItem>
+        </MudGrid>
+    </MudCard>
+
+    <!-- TABLA DE RESERVAS -->
+    @if (cargando)
+    {
+        <div class="d-flex justify-center py-8">
+            <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
+        </div>
+    }
+    else
+    {
+        <MudTable Items="@ReservasFiltradas"
+                  Hover="true"
+                  Breakpoint="Breakpoint.Sm"
+                  Dense="true"
+                  Elevation="10">
+
+            <HeaderContent>
+                <MudTh>Usuario</MudTh>
+                <MudTh>Libro</MudTh>
+                <MudTh>Fecha Reserva</MudTh>
+                <MudTh>Estado</MudTh>
+                <MudTh>Posición en Cola</MudTh>
+                <MudTh>Fecha Expiración</MudTh>
+                <MudTh>Acciones</MudTh>
+            </HeaderContent>
+
+            <RowTemplate>
+                <MudTd DataLabel="Usuario">
+                    <div class="d-flex align-center">
+                        <MudAvatar Color="Color.Primary" Size="Size.Small" Class="mr-2">
+                            @context.NombreUsuario.Substring(0, 1).ToUpper()
+                        </MudAvatar>
+                        @context.NombreUsuario
+                    </div>
+                </MudTd>
+                <MudTd DataLabel="Libro">
+                    <div class="d-flex align-center">
+                        @if (!string.IsNullOrEmpty(context.UrlPortada))
+                        {
+                            <MudAvatar Image="@context.UrlPortada" Square="true" Size="Size.Small" Class="mr-2" />
+                        }
+                        <MudText Typo="Typo.body2">@context.NombreLibro</MudText>
+                    </div>
+                </MudTd>
+                <MudTd DataLabel="Fecha Reserva">
+                    @context.FechaReserva.ToString("dd/MM/yyyy HH:mm")
+                </MudTd>
+                <MudTd DataLabel="Estado">
+                    <MudChip T="string"
+                             Color="@ObtenerColorEstado(context.Estado)"
+                             Size="Size.Small"
+                             Icon="@ObtenerIconoEstado(context.Estado)">
+                        @ObtenerTextoEstado(context.Estado)
+                    </MudChip>
+                </MudTd>
+                <MudTd DataLabel="Posición">
+                    @if (context.Estado == "EnCola")
+                    {
+                        <MudChip T="string" Color="Color.Info" Size="Size.Small">
+                            #@context.PosicionCola
+                        </MudChip>
+                    }
+                    else
+                    {
+                        <MudText>-</MudText>
+                    }
+                </MudTd>
+                <MudTd DataLabel="Expiración">
+                    @if (context.Estado == "Disponible")
+                    {
+                        var diasRestantes = (context.FechaExpiracion - DateTime.Now).Days;
+                        <MudText Color="@(diasRestantes <= 1 ? Color.Error : diasRestantes <= 2 ? Color.Warning : Color.Success)">
+                            @context.FechaExpiracion.ToString("dd/MM/yyyy")
+                            <br />
+                            <small>(@diasRestantes días)</small>
+                        </MudText>
+                    }
+                    else
+                    {
+                        <MudText>-</MudText>
+                    }
+                </MudTd>
+                <MudTd DataLabel="Acciones">
+                    <MudButtonGroup Variant="Variant.Outlined" Size="Size.Small">
+                        @if (context.Estado == "Disponible" && context.PuedeRecoger)
+                        {
+                            <MudIconButton Icon="@Icons.Material.Filled.CheckCircle"
+                                           Color="Color.Success"
+                                           Size="Size.Small"
+                                           Title="Recoger Libro"
+                                           OnClick="@(() => RecogerLibro(context.Id))" />
+                        }
+
+                        @if (context.Estado == "EnCola")
+                        {
+                            <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                                           Color="Color.Info"
+                                           Size="Size.Small"
+                                           Title="Ver Cola"
+                                           OnClick="@(() => VerColaEspera(context.IdLibro))" />
+                        }
+
+                        @if (context.Estado != "Recogido" && context.Estado != "Cancelado")
+                        {
+                            <MudIconButton Icon="@Icons.Material.Filled.Cancel"
+                                           Color="Color.Error"
+                                           Size="Size.Small"
+                                           Title="Cancelar Reserva"
+                                           OnClick="@(() => CancelarReserva(context.Id))" />
+                        }
+                    </MudButtonGroup>
+                </MudTd>
+            </RowTemplate>
+
+            <NoRecordsContent>
+                <MudText>No se encontraron reservas</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    }
+
+</MudContainer>
+
+<!-- DIÁLOGO NUEVA RESERVA -->
+<MudDialog @bind-Visible="mostrarDialogoNueva">
+    <TitleContent>
+        <MudText Typo="Typo.h5">Crear Nueva Reserva</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudGrid>
+            <MudItem xs="12">
+                <MudAutocomplete T="Usuario_DTO"
+                                 @bind-Value="usuarioSeleccionado"
+                                 Label="Usuario"
+                                 SearchFunc="BuscarUsuarios"
+                                 ToStringFunc="@(u => u?.NombreUsuario ?? "")"
+                                 Variant="Variant.Outlined"
+                                 AdornmentIcon="@Icons.Material.Filled.Person"
+                                 Required="true">
+                    <ItemTemplate Context="usuario">
+                        <MudText>@usuario.NombreUsuario - @usuario.Email</MudText>
+                    </ItemTemplate>
+                </MudAutocomplete>
+            </MudItem>
+
+            <MudItem xs="12">
+                <MudAutocomplete T="Libro_DTO"
+                                 @bind-Value="libroSeleccionado"
+                                 Label="Libro"
+                                 SearchFunc="BuscarLibros"
+                                 ToStringFunc="@(l => l?.Nombre ?? "")"
+                                 Variant="Variant.Outlined"
+                                 AdornmentIcon="@Icons.Material.Filled.Book"
+                                 Required="true">
+                    <ItemTemplate Context="libro">
+                        <div class="d-flex align-center">
+                            @if (!string.IsNullOrEmpty(libro.UrlPortada))
+                            {
+                                <MudAvatar Image="@libro.UrlPortada" Square="true" Size="Size.Small" Class="mr-2" />
+                            }
+                            <div>
+                                <MudText>@libro.Nombre</MudText>
+                                <MudText Typo="Typo.caption">@libro.NombreAutor</MudText>
+                            </div>
+                        </div>
+                    </ItemTemplate>
+                </MudAutocomplete>
+            </MudItem>
+
+            @if (libroSeleccionado != null)
+            {
+                <MudItem xs="12">
+                    <MudAlert Severity="@(libroSeleccionado.EstaDisponible? Severity.Info: Severity.Warning)">
+                        @if (libroSeleccionado.EstaDisponible)
+                        {
+                            <text>✓ Libro disponible - Se creará reserva inmediata</text>
+                        }
+                        else
+                        {
+                            <text>⏳ No disponible - Se agregará a cola de espera (@(libroSeleccionado.PersonasEnCola + 1) en cola)</text>
+                        }
+                    </MudAlert>
+                </MudItem>
+            }
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="CerrarDialogoNueva">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   OnClick="CrearReserva"
+                   Disabled="@(usuarioSeleccionado == null || libroSeleccionado == null)">
+            Crear Reserva
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+<!-- DIÁLOGO COLA DE ESPERA -->
+<MudDialog @bind-Visible="mostrarDialogoCola">
+    <TitleContent>
+        <MudText Typo="Typo.h5">Cola de Espera del Libro</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (colaEspera.Any())
+        {
+            <MudList T="Reserva_DTO">
+                @foreach (var reserva in colaEspera)
+                {
+                    <MudListItem Icon="@Icons.Material.Filled.Person">
+                        <div class="d-flex justify-space-between align-center">
+                            <div>
+                                <MudText Typo="Typo.subtitle1">@reserva.NombreUsuario</MudText>
+                                <MudText Typo="Typo.caption">
+                                    Reservado: @reserva.FechaReserva.ToString("dd/MM/yyyy HH:mm")
+                                </MudText>
+                            </div>
+                            <MudChip T="string" Color="Color.Primary">Posición #@reserva.PosicionCola</MudChip>
+                        </div>
+                    </MudListItem>
+                    <MudDivider />
+                }
+            </MudList>
+        }
+        else
+        {
+            <MudAlert Severity="Severity.Info">No hay personas en cola de espera</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => mostrarDialogoCola = false)">Cerrar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private List<Reserva_DTO> reservas = new();
+    private List<Reserva_DTO> colaEspera = new();
+    private List<Usuario_DTO> todosUsuarios = new();
+    private List<Libro_DTO> todosLibros = new();
+    private bool cargando = true;
+    private string busqueda = "";
+    private string filtroEstado = "Todos";
+
+    // Diálogos
+    private bool mostrarDialogoNueva = false;
+    private bool mostrarDialogoCola = false;
+    private Usuario_DTO usuarioSeleccionado;
+    private Libro_DTO libroSeleccionado;
+
+    private IEnumerable<Reserva_DTO> ReservasFiltradas
+    {
+        get
+        {
+            var resultado = reservas.AsEnumerable();
+
+            if (!string.IsNullOrWhiteSpace(busqueda))
+            {
+                resultado = resultado.Where(r =>
+                    r.NombreUsuario.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ||
+                    r.NombreLibro.Contains(busqueda, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (filtroEstado != "Todos")
+            {
+                resultado = resultado.Where(r => r.Estado == filtroEstado);
+            }
+
+            return resultado.OrderByDescending(r => r.FechaReserva);
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthService.EsEmpleado())
+        {
+            navegar.NavigateTo("/libros");
+            return;
+        }
+
+        await CargarDatos();
+    }
+
+    private async Task CargarDatos()
+    {
+        await Task.WhenAll(
+            CargarReservas(),
+            CargarUsuarios(),
+            CargarLibros()
+        );
+    }
+
+    private async Task CargarReservas()
+    {
+        try
+        {
+            cargando = true;
+            reservas = await Http.GetFromJsonAsync<List<Reserva_DTO>>("api/Reserva/Todas");
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", $"Error al cargar reservas: {ex.Message}", SweetAlertIcon.Error);
+            reservas = new();
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task CargarUsuarios()
+    {
+        try
+        {
+            todosUsuarios = await Http.GetFromJsonAsync<List<Usuario_DTO>>("api/usuario/GetUsuarios");
+        }
+        catch { todosUsuarios = new(); }
+    }
+
+    private async Task CargarLibros()
+    {
+        try
+        {
+            todosLibros = await Http.GetFromJsonAsync<List<Libro_DTO>>("api/libro/GetLibros");
+        }
+        catch { todosLibros = new(); }
+    }
+
+    private Color ObtenerColorEstado(string estado)
+    {
+        return estado switch
+        {
+            "EnCola" => Color.Warning,
+            "Disponible" => Color.Success,
+            "Recogido" => Color.Info,
+            "Expirado" => Color.Error,
+            "Cancelado" => Color.Default,
+            _ => Color.Default
+        };
+    }
+
+    private string ObtenerIconoEstado(string estado)
+    {
+        return estado switch
+        {
+            "EnCola" => Icons.Material.Filled.HourglassEmpty,
+            "Disponible" => Icons.Material.Filled.CheckCircle,
+            "Recogido" => Icons.Material.Filled.Done,
+            "Expirado" => Icons.Material.Filled.EventBusy,
+            "Cancelado" => Icons.Material.Filled.Cancel,
+            _ => Icons.Material.Filled.Info
+        };
+    }
+
+    private string ObtenerTextoEstado(string estado)
+    {
+        return estado switch
+        {
+            "EnCola" => "En Cola",
+            "Disponible" => "Disponible",
+            "Recogido" => "Recogido",
+            "Expirado" => "Expirado",
+            "Cancelado" => "Cancelado",
+            _ => estado
+        };
+    }
+
+    private void AbrirDialogoNuevaReserva()
+    {
+        usuarioSeleccionado = null;
+        libroSeleccionado = null;
+        mostrarDialogoNueva = true;
+    }
+
+    private void CerrarDialogoNueva()
+    {
+        mostrarDialogoNueva = false;
+    }
+
+    private async Task<IEnumerable<Usuario_DTO>> BuscarUsuarios(string value, CancellationToken token)
+    {
+        await Task.Delay(100, token);
+
+        if (string.IsNullOrEmpty(value))
+            return todosUsuarios.Where(u => u.Activo).Take(10);
+
+        return todosUsuarios
+            .Where(u => u.Activo && (
+                u.NombreUsuario.Contains(value, StringComparison.OrdinalIgnoreCase) ||
+                u.Email.Contains(value, StringComparison.OrdinalIgnoreCase)))
+            .Take(10);
+    }
+
+    private async Task<IEnumerable<Libro_DTO>> BuscarLibros(string value, CancellationToken token)
+    {
+        await Task.Delay(100, token);
+
+        if (string.IsNullOrEmpty(value))
+            return todosLibros.Take(10);
+
+        return todosLibros
+            .Where(l => l.Nombre.Contains(value, StringComparison.OrdinalIgnoreCase) ||
+                       l.NombreAutor.Contains(value, StringComparison.OrdinalIgnoreCase))
+            .Take(10);
+    }
+
+    private async Task CrearReserva()
+    {
+        if (usuarioSeleccionado == null || libroSeleccionado == null)
+        {
+            await Swal.FireAsync("Advertencia", "Selecciona usuario y libro", SweetAlertIcon.Warning);
+            return;
+        }
+
+        try
+        {
+            var dto = new CrearReserva_DTO
+            {
+                IdUsuario = usuarioSeleccionado.Id,
+                IdLibro = libroSeleccionado.Id
+            };
+
+            var response = await Http.PostAsJsonAsync("api/Reserva/Crear", dto);
+
+            if (response.IsSuccessStatusCode)
+            {
+                await Swal.FireAsync("¡Éxito!", "Reserva creada correctamente", SweetAlertIcon.Success);
+                CerrarDialogoNueva();
+                await CargarReservas();
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                await Swal.FireAsync("Error", error, SweetAlertIcon.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", $"Error al crear reserva: {ex.Message}", SweetAlertIcon.Error);
+        }
+    }
+
+    private async Task RecogerLibro(int idReserva)
+    {
+        var confirmacion = await Swal.FireAsync(new SweetAlertOptions
+        {
+            Title = "¿Confirmar recogida?",
+            Text = "Se convertirá la reserva en préstamo",
+            Icon = SweetAlertIcon.Question,
+            ShowCancelButton = true,
+            ConfirmButtonText = "Sí, recoger",
+            CancelButtonText = "Cancelar"
+        });
+
+        if (!confirmacion.IsConfirmed) return;
+
+        try
+        {
+            var response = await Http.PostAsync($"api/Reserva/Recoger/{idReserva}", null);
+
+            if (response.IsSuccessStatusCode)
+            {
+                await Swal.FireAsync("¡Recogido!", "Libro entregado al usuario", SweetAlertIcon.Success);
+                await CargarReservas();
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                await Swal.FireAsync("Error", error, SweetAlertIcon.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", $"Error: {ex.Message}", SweetAlertIcon.Error);
+        }
+    }
+
+    private async Task CancelarReserva(int idReserva)
+    {
+        var confirmacion = await Swal.FireAsync(new SweetAlertOptions
+        {
+            Title = "¿Cancelar reserva?",
+            Text = "Esta acción no se puede deshacer",
+            Icon = SweetAlertIcon.Warning,
+            ShowCancelButton = true,
+            ConfirmButtonText = "Sí, cancelar",
+            CancelButtonText = "No"
+        });
+
+        if (!confirmacion.IsConfirmed) return;
+
+        try
+        {
+            var response = await Http.DeleteAsync($"api/Reserva/Cancelar/{idReserva}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                await Swal.FireAsync("Cancelada", "Reserva cancelada exitosamente", SweetAlertIcon.Success);
+                await CargarReservas();
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                await Swal.FireAsync("Error", error, SweetAlertIcon.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", $"Error: {ex.Message}", SweetAlertIcon.Error);
+        }
+    }
+
+    private async Task VerColaEspera(int idLibro)
+    {
+        try
+        {
+            colaEspera = await Http.GetFromJsonAsync<List<Reserva_DTO>>($"api/Reserva/Cola/{idLibro}");
+            mostrarDialogoCola = true;
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", $"Error al cargar cola: {ex.Message}", SweetAlertIcon.Error);
+        }
+    }
+}

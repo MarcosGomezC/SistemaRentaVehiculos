@@ -39,6 +39,14 @@
 
             @if (AuthService.EsEmpleado())
             {
+                <MudNavGroup Title="Sistema Biblioteca" Icon="@Icons.Material.Filled.LocalLibrary" Expanded="false">
+                    <MudNavLink Href="/GestionBiblioteca" Icon="@Icons.Material.Filled.Dashboard">Panel de Control</MudNavLink>
+                    <MudNavLink Href="/Prestamos" Icon="@Icons.Material.Filled.MenuBook">Préstamos</MudNavLink>
+                    <MudNavLink Href="/Reservas" Icon="@Icons.Material.Filled.BookmarkBorder">Reservas</MudNavLink>
+                    <MudNavLink Href="/Inventario" Icon="@Icons.Material.Filled.Inventory">Inventario</MudNavLink>
+                    <MudNavLink Href="/CategoriasGeneros" Icon="@Icons.Material.Filled.Category">Categorías y Géneros</MudNavLink>
+                </MudNavGroup>
+
                 <MudNavGroup Title="Administración" Icon="@Icons.Material.Filled.AdminPanelSettings" Expanded="false">
                     <MudNavLink Href="/registrar" Icon="@Icons.Material.Filled.PersonAdd">Registrar Usuario</MudNavLink>
                     <MudNavLink Href="/usuarios" Icon="@Icons.Material.Filled.People">Ver Usuarios</MudNavLink>

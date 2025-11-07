@@ -1,4 +1,4 @@
-﻿namespace server.Modelo
+﻿namespace BlazorCTH.Server.Modelo
 {
     public class Autor
     {

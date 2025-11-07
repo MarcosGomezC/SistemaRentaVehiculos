@@ -1,0 +1,372 @@
+﻿using BlazorCTH.Server.Modelo;
+using BlazorCTH.Shared.DTOS;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using server.DAL;
+
+namespace BlazorCTH.Server.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class PrestamoController : ControllerBase
+    {
+        private readonly Contexto _db;
+
+        public PrestamoController(Contexto db)
+        {
+            _db = db;
+        }
+
+        // Obtener configuración de la biblioteca
+        private async Task<ConfiguracionBiblioteca> ObtenerConfiguracion()
+        {
+            return await _db.ConfiguracionBiblioteca.FirstOrDefaultAsync()
+                ?? new ConfiguracionBiblioteca();
+        }
+
+        // Calcular multa por días de retraso
+        private async Task<decimal> CalcularMulta(DateTime fechaDevolucionEsperada)
+        {
+            var config = await ObtenerConfiguracion();
+            var diasRetraso = (DateTime.Now - fechaDevolucionEsperada).Days;
+
+            if (diasRetraso <= 0) return 0;
+
+            return diasRetraso * config.MultaPorDia;
+        }
+
+        // Crear nuevo préstamo
+        [HttpPost("Crear")]
+        public async Task<ActionResult<Prestamo_DTO>> CrearPrestamo(CrearPrestamo_DTO dto)
+        {
+            try
+            {
+                var config = await ObtenerConfiguracion();
+
+                // Validar que el usuario existe
+                var usuario = await _db.Usuarios.FindAsync(dto.IdUsuario);
+                if (usuario == null || !usuario.Activo)
+                    return BadRequest("Usuario no válido o inactivo");
+
+                // Verificar límite de préstamos del usuario
+                var prestamosActivos = await _db.Prestamos
+                    .CountAsync(p => p.IdUsuario == dto.IdUsuario && p.Estado == EstadoPrestamo.Activo);
+
+                if (prestamosActivos >= config.MaxLibrosPorUsuario)
+                    return BadRequest($"El usuario ha alcanzado el límite de {config.MaxLibrosPorUsuario} préstamos simultáneos");
+
+                // Verificar que el usuario no tenga multas pendientes
+                var multasPendientes = await _db.Prestamos
+                    .Where(p => p.IdUsuario == dto.IdUsuario && p.MontoMulta > 0 && !p.MultaPagada)
+                    .SumAsync(p => p.MontoMulta ?? 0);
+
+                if (multasPendientes > 0)
+                    return BadRequest($"El usuario tiene multas pendientes por ${multasPendientes:F2}");
+
+                // Verificar disponibilidad del libro
+                var inventario = await _db.InventarioLibros
+                    .FirstOrDefaultAsync(i => i.IdLibro == dto.IdLibro);
+
+                if (inventario == null || inventario.CopiasDisponibles <= 0)
+                    return BadRequest("No hay copias disponibles de este libro");
+
+                // Crear el préstamo
+                var prestamo = new Prestamo
+                {
+                    IdUsuario = dto.IdUsuario,
+                    IdLibro = dto.IdLibro,
+                    FechaPrestamo = DateTime.Now,
+                    FechaDevolucionEsperada = DateTime.Now.AddDays(config.DiasPrestamo),
+                    Estado = EstadoPrestamo.Activo,
+                    MultaPagada = false
+                };
+
+                _db.Prestamos.Add(prestamo);
+
+                // Actualizar inventario
+                inventario.CopiasDisponibles--;
+                inventario.CopiasEnPrestamo++;
+
+                await _db.SaveChangesAsync();
+
+                // Devolver DTO
+                var libro = await _db.Libros.FindAsync(dto.IdLibro);
+                var prestamoDto = new Prestamo_DTO
+                {
+                    Id = prestamo.Id,
+                    IdUsuario = prestamo.IdUsuario,
+                    NombreUsuario = usuario.NombreUsuario,
+                    IdLibro = prestamo.IdLibro,
+                    NombreLibro = libro.Nombre,
+                    UrlPortada = libro.UrlPortada,
+                    FechaPrestamo = prestamo.FechaPrestamo,
+                    FechaDevolucionEsperada = prestamo.FechaDevolucionEsperada,
+                    Estado = prestamo.Estado.ToString(),
+                    DiasRestantes = (prestamo.FechaDevolucionEsperada - DateTime.Now).Days
+                };
+
+                return Ok(prestamoDto);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Error al crear préstamo: {ex.Message}");
+            }
+        }
+
+        // Devolver libro
+        [HttpPut("Devolver/{idPrestamo}")]
+        public async Task<ActionResult> DevolverLibro(int idPrestamo)
+        {
+            try
+            {
+                var prestamo = await _db.Prestamos
+                    .Include(p => p.Libro)
+                    .FirstOrDefaultAsync(p => p.Id == idPrestamo);
+
+                if (prestamo == null)
+                    return NotFound("Préstamo no encontrado");
+
+                if (prestamo.Estado != EstadoPrestamo.Activo)
+                    return BadRequest("Este préstamo ya fue devuelto");
+
+                prestamo.FechaDevolucionReal = DateTime.Now;
+                prestamo.Estado = EstadoPrestamo.Devuelto;
+
+                // Calcular multa si hay retraso
+                if (DateTime.Now > prestamo.FechaDevolucionEsperada)
+                {
+                    prestamo.MontoMulta = await CalcularMulta(prestamo.FechaDevolucionEsperada);
+                }
+
+                // Actualizar inventario
+                var inventario = await _db.InventarioLibros
+                    .FirstOrDefaultAsync(i => i.IdLibro == prestamo.IdLibro);
+
+                if (inventario != null)
+                {
+                    inventario.CopiasDisponibles++;
+                    inventario.CopiasEnPrestamo--;
+                }
+
+                await _db.SaveChangesAsync();
+
+                // Procesar cola de reservas si hay
+                await ProcesarColaReservas(prestamo.IdLibro);
+
+                return Ok(new
+                {
+                    Mensaje = "Libro devuelto exitosamente",
+                    MontoMulta = prestamo.MontoMulta,
+                    TieneMulta = prestamo.MontoMulta > 0
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Error al devolver libro: {ex.Message}");
+            }
+        }
+
+        // Renovar préstamo
+        [HttpPut("Renovar/{idPrestamo}")]
+        public async Task<ActionResult> RenovarPrestamo(int idPrestamo)
+        {
+            try
+            {
+                var config = await ObtenerConfiguracion();
+                var prestamo = await _db.Prestamos.FindAsync(idPrestamo);
+
+                if (prestamo == null)
+                    return NotFound("Préstamo no encontrado");
+
+                if (prestamo.Estado != EstadoPrestamo.Activo)
+                    return BadRequest("Solo se pueden renovar préstamos activos");
+
+                // Verificar si hay reservas pendientes
+                var hayReservas = await _db.Reservas
+                    .AnyAsync(r => r.IdLibro == prestamo.IdLibro && r.Estado == EstadoReserva.EnCola);
+
+                if (hayReservas)
+                    return BadRequest("No se puede renovar, hay usuarios esperando este libro");
+
+                // Verificar límite de renovaciones (simplificado, en producción guardarías el contador)
+                if (prestamo.Estado == EstadoPrestamo.Renovado)
+                    return BadRequest("Ya se alcanzó el límite de renovaciones");
+
+                prestamo.FechaDevolucionEsperada = prestamo.FechaDevolucionEsperada.AddDays(config.DiasPrestamo);
+                prestamo.Estado = EstadoPrestamo.Renovado;
+
+                await _db.SaveChangesAsync();
+
+                return Ok(new
+                {
+                    Mensaje = "Préstamo renovado exitosamente",
+                    NuevaFechaDevolucion = prestamo.FechaDevolucionEsperada
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Error al renovar préstamo: {ex.Message}");
+            }
+        }
+
+        // Pagar multa
+        [HttpPut("PagarMulta/{idPrestamo}")]
+        public async Task<ActionResult> PagarMulta(int idPrestamo)
+        {
+            try
+            {
+                var prestamo = await _db.Prestamos.FindAsync(idPrestamo);
+
+                if (prestamo == null)
+                    return NotFound("Préstamo no encontrado");
+
+                if (prestamo.MontoMulta == null || prestamo.MontoMulta <= 0)
+                    return BadRequest("Este préstamo no tiene multas pendientes");
+
+                if (prestamo.MultaPagada)
+                    return BadRequest("La multa ya fue pagada");
+
+                prestamo.MultaPagada = true;
+                await _db.SaveChangesAsync();
+
+                return Ok(new
+                {
+                    Mensaje = "Multa pagada exitosamente",
+                    Monto = prestamo.MontoMulta
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Error al pagar multa: {ex.Message}");
+            }
+        }
+
+        // Obtener préstamos de un usuario
+        [HttpGet("Usuario/{idUsuario}")]
+        public async Task<ActionResult<List<Prestamo_DTO>>> ObtenerPrestamosPorUsuario(int idUsuario)
+        {
+            try
+            {
+                var prestamos = await _db.Prestamos
+                    .Where(p => p.IdUsuario == idUsuario)
+                    .Include(p => p.Libro)
+                    .Include(p => p.Usuario)
+                    .OrderByDescending(p => p.FechaPrestamo)
+                    .Select(p => new Prestamo_DTO
+                    {
+                        Id = p.Id,
+                        IdUsuario = p.IdUsuario,
+                        NombreUsuario = p.Usuario.NombreUsuario,
+                        IdLibro = p.IdLibro,
+                        NombreLibro = p.Libro.Nombre,
+                        UrlPortada = p.Libro.UrlPortada,
+                        FechaPrestamo = p.FechaPrestamo,
+                        FechaDevolucionEsperada = p.FechaDevolucionEsperada,
+                        FechaDevolucionReal = p.FechaDevolucionReal,
+                        Estado = p.Estado.ToString(),
+                        DiasRestantes = (p.FechaDevolucionEsperada - DateTime.Now).Days,
+                        MontoMulta = p.MontoMulta,
+                        MultaPagada = p.MultaPagada,
+                        PuedeRenovar = p.Estado == EstadoPrestamo.Activo &&
+                                      !_db.Reservas.Any(r => r.IdLibro == p.IdLibro && r.Estado == EstadoReserva.EnCola)
+                    })
+                    .ToListAsync();
+
+                return Ok(prestamos);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Error al obtener préstamos: {ex.Message}");
+            }
+        }
+
+        // Obtener todos los préstamos (Admin)
+        [HttpGet("Todos")]
+        public async Task<ActionResult<List<Prestamo_DTO>>> ObtenerTodosPrestamos()
+        {
+            try
+            {
+                var prestamos = await _db.Prestamos
+                    .Include(p => p.Libro)
+                    .Include(p => p.Usuario)
+                    .OrderByDescending(p => p.FechaPrestamo)
+                    .Select(p => new Prestamo_DTO
+                    {
+                        Id = p.Id,
+                        IdUsuario = p.IdUsuario,
+                        NombreUsuario = p.Usuario.NombreUsuario,
+                        IdLibro = p.IdLibro,
+                        NombreLibro = p.Libro.Nombre,
+                        UrlPortada = p.Libro.UrlPortada,
+                        FechaPrestamo = p.FechaPrestamo,
+                        FechaDevolucionEsperada = p.FechaDevolucionEsperada,
+                        FechaDevolucionReal = p.FechaDevolucionReal,
+                        Estado = p.Estado.ToString(),
+                        DiasRestantes = (p.FechaDevolucionEsperada - DateTime.Now).Days,
+                        MontoMulta = p.MontoMulta,
+                        MultaPagada = p.MultaPagada
+                    })
+                    .ToListAsync();
+
+                return Ok(prestamos);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Error al obtener préstamos: {ex.Message}");
+            }
+        }
+
+        // Actualizar estados (tarea programada que debería ejecutarse diariamente)
+        [HttpPost("ActualizarEstados")]
+        public async Task<ActionResult> ActualizarEstadosPrestamos()
+        {
+            try
+            {
+                var prestamosActivos = await _db.Prestamos
+                    .Where(p => p.Estado == EstadoPrestamo.Activo &&
+                               p.FechaDevolucionEsperada < DateTime.Now)
+                    .ToListAsync();
+
+                foreach (var prestamo in prestamosActivos)
+                {
+                    prestamo.Estado = EstadoPrestamo.Atrasado;
+                    prestamo.MontoMulta = await CalcularMulta(prestamo.FechaDevolucionEsperada);
+                }
+
+                await _db.SaveChangesAsync();
+
+                return Ok($"{prestamosActivos.Count} préstamos actualizados a estado Atrasado");
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Error al actualizar estados: {ex.Message}");
+            }
+        }
+
+        // Método auxiliar para procesar cola de reservas
+        private async Task ProcesarColaReservas(int idLibro)
+        {
+            var reservasPendientes = await _db.Reservas
+                .Where(r => r.IdLibro == idLibro && r.Estado == EstadoReserva.EnCola)
+                .OrderBy(r => r.PosicionCola)
+                .ToListAsync();
+
+            if (reservasPendientes.Any())
+            {
+                var primeraReserva = reservasPendientes.First();
+                primeraReserva.Estado = EstadoReserva.Disponible;
+
+                var config = await ObtenerConfiguracion();
+                primeraReserva.FechaExpiracion = DateTime.Now.AddDays(config.DiasValidezReserva);
+
+                // Actualizar posiciones de la cola
+                foreach (var reserva in reservasPendientes.Skip(1))
+                {
+                    reserva.PosicionCola--;
+                }
+
+                await _db.SaveChangesAsync();
+            }
+        }
+    }
+}

@@ -1,0 +1,531 @@
+﻿@page "/CategoriasGeneros"
+@using BlazorCTH.Shared.DTOS
+@using BlazorCTH.Client.Services
+@inject HttpClient Http
+@inject NavigationManager navegar
+@inject IAuthService AuthService
+@inject SweetAlertService Swal
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-8">
+
+    <MudButton Icon="@Icons.Material.Filled.ArrowBack"
+               Variant="Variant.Outlined"
+               Color="Color.Primary"
+               OnClick="@(() => navegar.NavigateTo("/GestionBiblioteca"))"
+               Class="mb-4">
+        Volver al Panel
+    </MudButton>
+
+    <MudText Typo="Typo.h4" Class="mb-6 font-weight-bold">
+        🏷️ Gestión de Categorías, Géneros y Etiquetas
+    </MudText>
+
+    <MudTabs Elevation="5" Rounded="true" ApplyEffectsToContainer="true" PanelClass="pa-6">
+
+        <!-- TAB CATEGORÍAS -->
+        <MudTabPanel Icon="@Icons.Material.Filled.Category" Text="Categorías">
+            <MudGrid>
+                <MudItem xs="12" Class="d-flex justify-end mb-4">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Add"
+                               OnClick="AbrirDialogoNuevaCategoria">
+                        Nueva Categoría
+                    </MudButton>
+                </MudItem>
+
+                @if (cargandoCategorias)
+                {
+                    <MudItem xs="12">
+                        <div class="d-flex justify-center py-8">
+                            <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+                        </div>
+                    </MudItem>
+                }
+                else
+                {
+                    @foreach (var categoria in categorias)
+                    {
+                        <MudItem xs="12" sm="6" md="4">
+                            <MudCard Elevation="5" Style="@($"border-left: 5px solid {categoria.Color};")">
+                                <MudCardContent>
+                                    <MudText Typo="Typo.h6" Class="font-weight-bold">
+                                        @categoria.Nombre
+                                    </MudText>
+                                    <MudText Typo="Typo.body2" Color="Color.Secondary">
+                                        @categoria.Descripcion
+                                    </MudText>
+                                    <MudChip T="string" Size="Size.Small" Style="@($"background-color: {categoria.Color}; color: white;")" Class="mt-2">
+                                        Color
+                                    </MudChip>
+                                </MudCardContent>
+                                <MudCardActions>
+                                    <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                                   Color="Color.Primary"
+                                                   Size="Size.Small"
+                                                   OnClick="@(() => EditarCategoria(categoria))" />
+                                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                   Color="Color.Error"
+                                                   Size="Size.Small"
+                                                   OnClick="@(() => EliminarCategoria(categoria.Id))" />
+                                </MudCardActions>
+                            </MudCard>
+                        </MudItem>
+                    }
+                }
+            </MudGrid>
+        </MudTabPanel>
+
+        <!-- TAB GÉNEROS -->
+        <MudTabPanel Icon="@Icons.Material.Filled.Book" Text="Géneros">
+            <MudGrid>
+                <MudItem xs="12" Class="d-flex justify-end mb-4">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Secondary"
+                               StartIcon="@Icons.Material.Filled.Add"
+                               OnClick="AbrirDialogoNuevoGenero">
+                        Nuevo Género
+                    </MudButton>
+                </MudItem>
+
+                @if (cargandoGeneros)
+                {
+                    <MudItem xs="12">
+                        <div class="d-flex justify-center py-8">
+                            <MudProgressCircular Indeterminate="true" Color="Color.Secondary" />
+                        </div>
+                    </MudItem>
+                }
+                else
+                {
+                    @foreach (var genero in generos)
+                    {
+                        <MudItem xs="12" sm="6" md="4" lg="3">
+                            <MudCard Elevation="5">
+                                <MudCardContent Class="text-center">
+                                    <MudIcon Icon="@genero.Icono" Size="Size.Large" Color="Color.Secondary" Class="mb-3" />
+                                    <MudText Typo="Typo.h6" Class="font-weight-bold">
+                                        @genero.Nombre
+                                    </MudText>
+                                </MudCardContent>
+                                <MudCardActions Class="justify-center">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                   Color="Color.Error"
+                                                   Size="Size.Small"
+                                                   OnClick="@(() => EliminarGenero(genero.Id))" />
+                                </MudCardActions>
+                            </MudCard>
+                        </MudItem>
+                    }
+                }
+            </MudGrid>
+        </MudTabPanel>
+
+        <!-- TAB ETIQUETAS -->
+        <MudTabPanel Icon="@Icons.Material.Filled.Label" Text="Etiquetas">
+            <MudGrid>
+                <MudItem xs="12" Class="d-flex justify-end mb-4">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Tertiary"
+                               StartIcon="@Icons.Material.Filled.Add"
+                               OnClick="AbrirDialogoNuevaEtiqueta">
+                        Nueva Etiqueta
+                    </MudButton>
+                </MudItem>
+
+                @if (cargandoEtiquetas)
+                {
+                    <MudItem xs="12">
+                        <div class="d-flex justify-center py-8">
+                            <MudProgressCircular Indeterminate="true" Color="Color.Tertiary" />
+                        </div>
+                    </MudItem>
+                }
+                else
+                {
+                    <MudItem xs="12">
+                        <div class="d-flex flex-wrap gap-3">
+                            @foreach (var etiqueta in etiquetas)
+                            {
+                                <MudChip T="string"
+                                         Size="Size.Large"
+                                         Style="@($"background-color: {etiqueta.Color}; color: white;")"
+                                         OnClose="@(() => EliminarEtiqueta(etiqueta.Id))">
+                                    @etiqueta.Nombre
+                                </MudChip>
+                            }
+                        </div>
+                    </MudItem>
+                }
+            </MudGrid>
+        </MudTabPanel>
+
+    </MudTabs>
+
+</MudContainer>
+
+<!-- DIÁLOGO CATEGORÍA -->
+<MudDialog @bind-Visible="mostrarDialogoCategoria">
+    <TitleContent>
+        <MudText Typo="Typo.h5">@(categoriaEditando?.Id > 0 ? "Editar" : "Nueva") Categoría</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudGrid>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="categoriaEditando.Nombre"
+                              Label="Nombre"
+                              Variant="Variant.Outlined"
+                              Required="true" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="categoriaEditando.Descripcion"
+                              Label="Descripción"
+                              Variant="Variant.Outlined"
+                              Lines="3" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudColorPicker @bind-Value="@colorCategoria"
+                                Label="Color"
+                                ColorPickerView="ColorPickerView.Spectrum"
+                                DisableAlpha="true"
+                                Style="width: 100%;" />
+            </MudItem>
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="CerrarDialogoCategoria">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarCategoria">
+            Guardar
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+<!-- DIÁLOGO GÉNERO -->
+<MudDialog @bind-Visible="mostrarDialogoGenero">
+    <TitleContent>
+        <MudText Typo="Typo.h5">Nuevo Género</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudGrid>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="generoNuevo.Nombre"
+                              Label="Nombre"
+                              Variant="Variant.Outlined"
+                              Required="true" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="generoNuevo.Icono"
+                              Label="Icono (Material Design)"
+                              Variant="Variant.Outlined"
+                              HelperText="Ej: book, science, psychology"
+                              Required="true" />
+            </MudItem>
+            <MudItem xs="12" Class="text-center">
+                <MudText Typo="Typo.body2" Class="mb-2">Vista previa:</MudText>
+                <MudIcon Icon="@generoNuevo.Icono" Size="Size.Large" Color="Color.Primary" />
+            </MudItem>
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="CerrarDialogoGenero">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="GuardarGenero">
+            Guardar
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+<!-- DIÁLOGO ETIQUETA -->
+<MudDialog @bind-Visible="mostrarDialogoEtiqueta">
+    <TitleContent>
+        <MudText Typo="Typo.h5">Nueva Etiqueta</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudGrid>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="etiquetaNueva.Nombre"
+                              Label="Nombre"
+                              Variant="Variant.Outlined"
+                              Required="true" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudColorPicker @bind-Value="@colorEtiqueta"
+                                Label="Color"
+                                ColorPickerView="ColorPickerView.Spectrum"
+                                DisableAlpha="true"
+                                Style="width: 100%;" />
+            </MudItem>
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="CerrarDialogoEtiqueta">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Tertiary" OnClick="GuardarEtiqueta">
+            Guardar
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private List<Categoria_DTO> categorias = new();
+    private List<Genero_DTO> generos = new();
+    private List<Etiqueta_DTO> etiquetas = new();
+
+    private bool cargandoCategorias = true;
+    private bool cargandoGeneros = true;
+    private bool cargandoEtiquetas = true;
+
+    // Diálogos
+    private bool mostrarDialogoCategoria = false;
+    private bool mostrarDialogoGenero = false;
+    private bool mostrarDialogoEtiqueta = false;
+
+    private Categoria_DTO categoriaEditando = new();
+    private Genero_DTO generoNuevo = new();
+    private Etiqueta_DTO etiquetaNueva = new();
+
+    private MudBlazor.Utilities.MudColor colorCategoria = "#1976D2";
+    private MudBlazor.Utilities.MudColor colorEtiqueta = "#9E9E9E";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthService.EsEmpleado())
+        {
+            navegar.NavigateTo("/libros");
+            return;
+        }
+
+        await CargarTodo();
+    }
+
+    private async Task CargarTodo()
+    {
+        await Task.WhenAll(
+            CargarCategorias(),
+            CargarGeneros(),
+            CargarEtiquetas()
+        );
+    }
+
+    private async Task CargarCategorias()
+    {
+        try
+        {
+            cargandoCategorias = true;
+            categorias = await Http.GetFromJsonAsync<List<Categoria_DTO>>("api/BibliotecaGestion/Categorias");
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", $"Error al cargar categorías: {ex.Message}", SweetAlertIcon.Error);
+            categorias = new();
+        }
+        finally
+        {
+            cargandoCategorias = false;
+        }
+    }
+
+    private async Task CargarGeneros()
+    {
+        try
+        {
+            cargandoGeneros = true;
+            generos = await Http.GetFromJsonAsync<List<Genero_DTO>>("api/BibliotecaGestion/Generos");
+        }
+        catch { generos = new(); }
+        finally { cargandoGeneros = false; }
+    }
+
+    private async Task CargarEtiquetas()
+    {
+        try
+        {
+            cargandoEtiquetas = true;
+            etiquetas = await Http.GetFromJsonAsync<List<Etiqueta_DTO>>("api/BibliotecaGestion/Etiquetas");
+        }
+        catch { etiquetas = new(); }
+        finally { cargandoEtiquetas = false; }
+    }
+
+    // CATEGORÍAS
+    private void AbrirDialogoNuevaCategoria()
+    {
+        categoriaEditando = new Categoria_DTO();
+        colorCategoria = "#1976D2";
+        mostrarDialogoCategoria = true;
+    }
+
+    private void EditarCategoria(Categoria_DTO categoria)
+    {
+        categoriaEditando = new Categoria_DTO
+        {
+            Id = categoria.Id,
+            Nombre = categoria.Nombre,
+            Descripcion = categoria.Descripcion,
+            Color = categoria.Color
+        };
+        colorCategoria = categoria.Color;
+        mostrarDialogoCategoria = true;
+    }
+
+    private void CerrarDialogoCategoria()
+    {
+        mostrarDialogoCategoria = false;
+    }
+
+    private async Task GuardarCategoria()
+    {
+        categoriaEditando.Color = colorCategoria.ToString();
+
+        try
+        {
+            HttpResponseMessage response;
+
+            if (categoriaEditando.Id > 0)
+            {
+                response = await Http.PutAsJsonAsync($"api/BibliotecaGestion/Categoria/{categoriaEditando.Id}", categoriaEditando);
+            }
+            else
+            {
+                response = await Http.PostAsJsonAsync("api/BibliotecaGestion/Categoria", categoriaEditando);
+            }
+
+            if (response.IsSuccessStatusCode)
+            {
+                await Swal.FireAsync("¡Éxito!", "Categoría guardada", SweetAlertIcon.Success);
+                CerrarDialogoCategoria();
+                await CargarCategorias();
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", ex.Message, SweetAlertIcon.Error);
+        }
+    }
+
+    private async Task EliminarCategoria(int id)
+    {
+        var confirmacion = await Swal.FireAsync(new SweetAlertOptions
+        {
+            Title = "¿Eliminar categoría?",
+            Icon = SweetAlertIcon.Warning,
+            ShowCancelButton = true,
+            ConfirmButtonText = "Sí, eliminar",
+            CancelButtonText = "Cancelar"
+        });
+
+        if (confirmacion.IsConfirmed)
+        {
+            try
+            {
+                await Http.DeleteAsync($"api/BibliotecaGestion/Categoria/{id}");
+                await Swal.FireAsync("Eliminada", "Categoría eliminada", SweetAlertIcon.Success);
+                await CargarCategorias();
+            }
+            catch (Exception ex)
+            {
+                await Swal.FireAsync("Error", ex.Message, SweetAlertIcon.Error);
+            }
+        }
+    }
+
+    // GÉNEROS
+    private void AbrirDialogoNuevoGenero()
+    {
+        generoNuevo = new Genero_DTO { Icono = "book" };
+        mostrarDialogoGenero = true;
+    }
+
+    private void CerrarDialogoGenero()
+    {
+        mostrarDialogoGenero = false;
+    }
+
+    private async Task GuardarGenero()
+    {
+        try
+        {
+            var response = await Http.PostAsJsonAsync("api/BibliotecaGestion/Genero", generoNuevo);
+
+            if (response.IsSuccessStatusCode)
+            {
+                await Swal.FireAsync("¡Éxito!", "Género creado", SweetAlertIcon.Success);
+                CerrarDialogoGenero();
+                await CargarGeneros();
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", ex.Message, SweetAlertIcon.Error);
+        }
+    }
+
+    private async Task EliminarGenero(int id)
+    {
+        var confirmacion = await Swal.FireAsync(new SweetAlertOptions
+        {
+            Title = "¿Eliminar género?",
+            Icon = SweetAlertIcon.Warning,
+            ShowCancelButton = true
+        });
+
+        if (confirmacion.IsConfirmed)
+        {
+            try
+            {
+                await Http.DeleteAsync($"api/BibliotecaGestion/Genero/{id}");
+                await Swal.FireAsync("Eliminado", "Género eliminado", SweetAlertIcon.Success);
+                await CargarGeneros();
+            }
+            catch (Exception ex)
+            {
+                await Swal.FireAsync("Error", ex.Message, SweetAlertIcon.Error);
+            }
+        }
+    }
+
+    // ETIQUETAS
+    private void AbrirDialogoNuevaEtiqueta()
+    {
+        etiquetaNueva = new Etiqueta_DTO();
+        colorEtiqueta = "#9E9E9E";
+        mostrarDialogoEtiqueta = true;
+    }
+
+    private void CerrarDialogoEtiqueta()
+    {
+        mostrarDialogoEtiqueta = false;
+    }
+
+    private async Task GuardarEtiqueta()
+    {
+        etiquetaNueva.Color = colorEtiqueta.ToString();
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync("api/BibliotecaGestion/Etiqueta", etiquetaNueva);
+
+            if (response.IsSuccessStatusCode)
+            {
+                await Swal.FireAsync("¡Éxito!", "Etiqueta creada", SweetAlertIcon.Success);
+                CerrarDialogoEtiqueta();
+                await CargarEtiquetas();
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", ex.Message, SweetAlertIcon.Error);
+        }
+    }
+
+    private async Task EliminarEtiqueta(int id)
+    {
+        try
+        {
+            await Http.DeleteAsync($"api/BibliotecaGestion/Etiqueta/{id}");
+            await CargarEtiquetas();
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", ex.Message, SweetAlertIcon.Error);
+        }
+    }
+}

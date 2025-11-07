@@ -1,0 +1,298 @@
+﻿@page "/GestionBiblioteca"
+@using BlazorCTH.Shared.DTOS
+@using BlazorCTH.Client.Services
+@inject HttpClient Http
+@inject NavigationManager navegar
+@inject IAuthService AuthService
+@inject SweetAlertService Swal
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-8">
+
+    <MudText Typo="Typo.h3" Class="mb-6 font-weight-bold" Color="Color.Primary">
+        📚 Sistema de Gestión de Biblioteca
+    </MudText>
+
+    @if (!AuthService.EsEmpleado())
+    {
+        <MudAlert Severity="Severity.Error">Solo empleados y administradores pueden acceder</MudAlert>
+        return;
+    }
+
+    <!-- ESTADÍSTICAS -->
+    <MudGrid Spacing="3" Class="mb-6">
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="10" Style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <MudCardContent Class="pa-4 white-text">
+                    <div class="d-flex align-center justify-space-between">
+                        <div>
+                            <MudText Typo="Typo.h3" Style="color:white;">@estadisticas.PrestamosActivos</MudText>
+                            <MudText Typo="Typo.body2" Style="color:rgba(255,255,255,0.9);">Préstamos Activos</MudText>
+                        </div>
+                        <MudIcon Icon="@Icons.Material.Filled.LibraryBooks" Size="Size.Large" Style="color:rgba(255,255,255,0.7);" />
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="10" Style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                <MudCardContent Class="pa-4">
+                    <div class="d-flex align-center justify-space-between">
+                        <div>
+                            <MudText Typo="Typo.h3" Style="color:white;">@estadisticas.PrestamosAtrasados</MudText>
+                            <MudText Typo="Typo.body2" Style="color:rgba(255,255,255,0.9);">Préstamos Atrasados</MudText>
+                        </div>
+                        <MudIcon Icon="@Icons.Material.Filled.Warning" Size="Size.Large" Style="color:rgba(255,255,255,0.7);" />
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="10" Style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                <MudCardContent Class="pa-4">
+                    <div class="d-flex align-center justify-space-between">
+                        <div>
+                            <MudText Typo="Typo.h3" Style="color:white;">@estadisticas.ReservasActivas</MudText>
+                            <MudText Typo="Typo.body2" Style="color:rgba(255,255,255,0.9);">Reservas Activas</MudText>
+                        </div>
+                        <MudIcon Icon="@Icons.Material.Filled.BookmarkAdded" Size="Size.Large" Style="color:rgba(255,255,255,0.7);" />
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="10" Style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+                <MudCardContent Class="pa-4">
+                    <div class="d-flex align-center justify-space-between">
+                        <div>
+                            <MudText Typo="Typo.h3" Style="color:white;">${estadisticas.MultasPendientes:F2}</MudText>
+                            <MudText Typo="Typo.body2" Style="color:rgba(255,255,255,0.9);">Multas Pendientes</MudText>
+                        </div>
+                        <MudIcon Icon="@Icons.Material.Filled.AttachMoney" Size="Size.Large" Style="color:rgba(255,255,255,0.7);" />
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
+
+    <!-- MENÚ DE NAVEGACIÓN -->
+    <MudGrid Spacing="4">
+
+        <!-- PRÉSTAMOS -->
+        <MudItem xs="12" md="4">
+            <MudCard Elevation="10" Class="pa-4 hover-card" @onclick="@(() => navegar.NavigateTo("/Prestamos"))" Style="cursor: pointer;">
+                <MudCardHeader>
+                    <CardHeaderContent>
+                        <MudText Typo="Typo.h5" Color="Color.Primary">
+                            <MudIcon Icon="@Icons.Material.Filled.MenuBook" Class="mr-2" />
+                            Gestión de Préstamos
+                        </MudText>
+                    </CardHeaderContent>
+                </MudCardHeader>
+                <MudCardContent>
+                    <MudText Typo="Typo.body2" Class="mb-3">
+                        Administra préstamos de libros, devoluciones, renovaciones y multas.
+                    </MudText>
+                    <MudChip T="string" Icon="@Icons.Material.Filled.Circle" Color="Color.Info" Size="Size.Small">
+                        @estadisticas.PrestamosActivos activos
+                    </MudChip>
+                </MudCardContent>
+                <MudCardActions>
+                    <MudButton Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward">
+                        Ir a Préstamos
+                    </MudButton>
+                </MudCardActions>
+            </MudCard>
+        </MudItem>
+
+        <!-- RESERVAS -->
+        <MudItem xs="12" md="4">
+            <MudCard Elevation="10" Class="pa-4 hover-card" @onclick="@(() => navegar.NavigateTo("/Reservas"))" Style="cursor: pointer;">
+                <MudCardHeader>
+                    <CardHeaderContent>
+                        <MudText Typo="Typo.h5" Color="Color.Primary">
+                            <MudIcon Icon="@Icons.Material.Filled.BookmarkBorder" Class="mr-2" />
+                            Gestión de Reservas
+                        </MudText>
+                    </CardHeaderContent>
+                </MudCardHeader>
+                <MudCardContent>
+                    <MudText Typo="Typo.body2" Class="mb-3">
+                        Administra reservas de libros y colas de espera.
+                    </MudText>
+                    <MudChip T="string" Icon="@Icons.Material.Filled.Circle" Color="Color.Warning" Size="Size.Small">
+                        @estadisticas.ReservasActivas activas
+                    </MudChip>
+                </MudCardContent>
+                <MudCardActions>
+                    <MudButton Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward">
+                        Ir a Reservas
+                    </MudButton>
+                </MudCardActions>
+            </MudCard>
+        </MudItem>
+
+        <!-- INVENTARIO -->
+        <MudItem xs="12" md="4">
+            <MudCard Elevation="10" Class="pa-4 hover-card" @onclick="@(() => navegar.NavigateTo("/Inventario"))" Style="cursor: pointer;">
+                <MudCardHeader>
+                    <CardHeaderContent>
+                        <MudText Typo="Typo.h5" Color="Color.Primary">
+                            <MudIcon Icon="@Icons.Material.Filled.Inventory" Class="mr-2" />
+                            Inventario de Libros
+                        </MudText>
+                    </CardHeaderContent>
+                </MudCardHeader>
+                <MudCardContent>
+                    <MudText Typo="Typo.body2" Class="mb-3">
+                        Controla el inventario y copias disponibles de cada libro.
+                    </MudText>
+                    <MudChip T="string" Icon="@Icons.Material.Filled.Circle" Color="Color.Success" Size="Size.Small">
+                        @estadisticas.LibrosDisponibles disponibles
+                    </MudChip>
+                </MudCardContent>
+                <MudCardActions>
+                    <MudButton Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward">
+                        Ir a Inventario
+                    </MudButton>
+                </MudCardActions>
+            </MudCard>
+        </MudItem>
+
+        <!-- CATEGORÍAS Y GÉNEROS -->
+        <MudItem xs="12" md="4">
+            <MudCard Elevation="10" Class="pa-4 hover-card" @onclick="@(() => navegar.NavigateTo("/CategoriasGeneros"))" Style="cursor: pointer;">
+                <MudCardHeader>
+                    <CardHeaderContent>
+                        <MudText Typo="Typo.h5" Color="Color.Primary">
+                            <MudIcon Icon="@Icons.Material.Filled.Category" Class="mr-2" />
+                            Categorías y Géneros
+                        </MudText>
+                    </CardHeaderContent>
+                </MudCardHeader>
+                <MudCardContent>
+                    <MudText Typo="Typo.body2" Class="mb-3">
+                        Administra categorías, géneros y etiquetas literarias.
+                    </MudText>
+                    <MudChip T="string" Icon="@Icons.Material.Filled.Circle" Color="Color.Secondary" Size="Size.Small">
+                        Clasificación
+                    </MudChip>
+                </MudCardContent>
+                <MudCardActions>
+                    <MudButton Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward">
+                        Gestionar
+                    </MudButton>
+                </MudCardActions>
+            </MudCard>
+        </MudItem>
+
+        <!-- CONFIGURACIÓN -->
+        @if (AuthService.EsAdmin())
+        {
+            <MudItem xs="12" md="4">
+                <MudCard Elevation="10" Class="pa-4 hover-card" @onclick="@(() => navegar.NavigateTo("/ConfiguracionBiblioteca"))" Style="cursor: pointer;">
+                    <MudCardHeader>
+                        <CardHeaderContent>
+                            <MudText Typo="Typo.h5" Color="Color.Primary">
+                                <MudIcon Icon="@Icons.Material.Filled.Settings" Class="mr-2" />
+                                Configuración
+                            </MudText>
+                        </CardHeaderContent>
+                    </MudCardHeader>
+                    <MudCardContent>
+                        <MudText Typo="Typo.body2" Class="mb-3">
+                            Configura parámetros del sistema de biblioteca.
+                        </MudText>
+                        <MudChip T="string" Icon="@Icons.Material.Filled.Circle" Color="Color.Error" Size="Size.Small">
+                            Solo Admin
+                        </MudChip>
+                    </MudCardContent>
+                    <MudCardActions>
+                        <MudButton Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward">
+                            Configurar
+                        </MudButton>
+                    </MudCardActions>
+                </MudCard>
+            </MudItem>
+
+            <MudItem xs="12" md="4">
+                <MudCard Elevation="10" Class="pa-4 hover-card" @onclick="@(() => navegar.NavigateTo("/ReportesBiblioteca"))" Style="cursor: pointer;">
+                    <MudCardHeader>
+                        <CardHeaderContent>
+                            <MudText Typo="Typo.h5" Color="Color.Primary">
+                                <MudIcon Icon="@Icons.Material.Filled.Assessment" Class="mr-2" />
+                                Reportes y Análisis
+                            </MudText>
+                        </CardHeaderContent>
+                    </MudCardHeader>
+                    <MudCardContent>
+                        <MudText Typo="Typo.body2" Class="mb-3">
+                            Genera reportes y visualiza estadísticas detalladas.
+                        </MudText>
+                        <MudChip T="string" Icon="@Icons.Material.Filled.Circle" Color="Color.Tertiary" Size="Size.Small">
+                            Análisis
+                        </MudChip>
+                    </MudCardContent>
+                    <MudCardActions>
+                        <MudButton Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward">
+                            Ver Reportes
+                        </MudButton>
+                    </MudCardActions>
+                </MudCard>
+            </MudItem>
+        }
+
+    </MudGrid>
+
+</MudContainer>
+
+<style>
+    .hover-card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .hover-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.2) !important;
+    }
+
+    .white-text * {
+        color: white !important;
+    }
+</style>
+
+@code {
+    private EstadisticasBiblioteca_DTO estadisticas = new();
+    private bool cargando = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthService.EsEmpleado())
+        {
+            navegar.NavigateTo("/libros");
+            return;
+        }
+
+        await CargarEstadisticas();
+    }
+
+    private async Task CargarEstadisticas()
+    {
+        try
+        {
+            cargando = true;
+            estadisticas = await Http.GetFromJsonAsync<EstadisticasBiblioteca_DTO>("api/BibliotecaGestion/Estadisticas");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al cargar estadísticas: {ex.Message}");
+            estadisticas = new EstadisticasBiblioteca_DTO();
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+}

@@ -4,7 +4,6 @@ using ClosedXML.Excel;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using server.DAL;
-using server.Modelo;
 using System.Data;
 
 namespace BlazorCTH.Server.Controllers
@@ -307,6 +306,7 @@ namespace BlazorCTH.Server.Controllers
                                 libroExistente.IdAutor = libroDto.IdAutor;
                                 libroExistente.UrlPortada = libroDto.UrlPortada;
                                 libroExistente.Descripcion = libroDto.Descripcion;
+                                libroExistente.Inventario = null; // Evitar modificar inventario en esta importación    
                                 actualizados++;
                             }
                             else
