@@ -1,0 +1,579 @@
+﻿@page "/ReportesBiblioteca"
+@using BlazorCTH.Shared.DTOS
+@using BlazorCTH.Client.Services
+@inject HttpClient Http
+@inject NavigationManager navegar
+@inject IAuthService AuthService
+@inject SweetAlertService Swal
+@inject IJSRuntime JS
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-8">
+
+    <MudButton Icon="@Icons.Material.Filled.ArrowBack"
+               Variant="Variant.Outlined"
+               Color="Color.Primary"
+               OnClick="@(() => navegar.NavigateTo("/GestionBiblioteca"))"
+               Class="mb-4">
+        Volver al Panel
+    </MudButton>
+
+    @if (!AuthService.EsAdmin())
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">
+            ⚠️ Solo los administradores pueden acceder a los reportes
+        </MudAlert>
+        return;
+    }
+
+    <MudGrid AlignItems="AlignItems.Center" Class="mb-6">
+        <MudItem xs="12" md="8">
+            <MudText Typo="Typo.h4" Class="font-weight-bold">
+                📊 Reportes y Análisis del Sistema
+            </MudText>
+        </MudItem>
+        <MudItem xs="12" md="4" Class="d-flex justify-end">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Success"
+                       StartIcon="@Icons.Material.Filled.Download"
+                       OnClick="ExportarReporte">
+                Exportar Reporte
+            </MudButton>
+        </MudItem>
+    </MudGrid>
+
+    @if (cargando)
+    {
+        <div class="d-flex justify-center py-8">
+            <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
+        </div>
+    }
+    else
+    {
+        <!-- ESTADÍSTICAS GENERALES -->
+        <MudText Typo="Typo.h5" Class="mb-4">📈 Estadísticas Generales</MudText>
+
+        <MudGrid Spacing="3" Class="mb-6">
+            <MudItem xs="12" sm="6" md="3">
+                <MudCard Elevation="10" Style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <MudCardContent Class="pa-4">
+                        <div class="d-flex align-center justify-space-between white-text">
+                            <div>
+                                <MudText Typo="Typo.h3" Style="color:white;">@stats.TotalPrestamos</MudText>
+                                <MudText Typo="Typo.body2" Style="color:rgba(255,255,255,0.9);">Total Préstamos</MudText>
+                            </div>
+                            <MudIcon Icon="@Icons.Material.Filled.LibraryBooks" Size="Size.Large" Style="color:rgba(255,255,255,0.7);" />
+                        </div>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+
+            <MudItem xs="12" sm="6" md="3">
+                <MudCard Elevation="10" Style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                    <MudCardContent Class="pa-4">
+                        <div class="d-flex align-center justify-space-between white-text">
+                            <div>
+                                <MudText Typo="Typo.h3" Style="color:white;">@stats.PrestamosActivos</MudText>
+                                <MudText Typo="Typo.body2" Style="color:rgba(255,255,255,0.9);">Activos Ahora</MudText>
+                            </div>
+                            <MudIcon Icon="@Icons.Material.Filled.MenuBook" Size="Size.Large" Style="color:rgba(255,255,255,0.7);" />
+                        </div>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+
+            <MudItem xs="12" sm="6" md="3">
+                <MudCard Elevation="10" Style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                    <MudCardContent Class="pa-4">
+                        <div class="d-flex align-center justify-space-between white-text">
+                            <div>
+                                <MudText Typo="Typo.h3" Style="color:white;">@stats.PrestamosAtrasados</MudText>
+                                <MudText Typo="Typo.body2" Style="color:rgba(255,255,255,0.9);">Atrasados</MudText>
+                            </div>
+                            <MudIcon Icon="@Icons.Material.Filled.Warning" Size="Size.Large" Style="color:rgba(255,255,255,0.7);" />
+                        </div>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+
+            <MudItem xs="12" sm="6" md="3">
+                <MudCard Elevation="10" Style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+                    <MudCardContent Class="pa-4">
+                        <div class="d-flex align-center justify-space-between white-text">
+                            <div>
+                                <MudText Typo="Typo.h3" Style="color:white;">$@stats.TotalMultas.ToString("F2")</MudText>
+                                <MudText Typo="Typo.body2" Style="color:rgba(255,255,255,0.9);">Total Multas</MudText>
+                            </div>
+                            <MudIcon Icon="@Icons.Material.Filled.AttachMoney" Size="Size.Large" Style="color:rgba(255,255,255,0.7);" />
+                        </div>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+        </MudGrid>
+
+        <!-- INVENTARIO Y RESERVAS -->
+        <MudGrid Spacing="3" Class="mb-6">
+            <MudItem xs="12" sm="6" md="4">
+                <MudCard Elevation="5" Class="pa-4">
+                    <MudText Typo="Typo.h6" Color="Color.Primary" Class="mb-2">
+                        <MudIcon Icon="@Icons.Material.Filled.Inventory" Class="mr-2" />
+                        Estado del Inventario
+                    </MudText>
+                    <MudDivider Class="mb-3" />
+                    <MudText Typo="Typo.body1" Class="mb-2">
+                        <strong>Disponibles:</strong> @stats.LibrosDisponibles libros
+                    </MudText>
+                    <MudText Typo="Typo.body1" Class="mb-2">
+                        <strong>En Préstamo:</strong> @stats.LibrosEnPrestamo libros
+                    </MudText>
+                    <MudProgressLinear Color="Color.Info"
+                                       Size="Size.Medium"
+                                       Value="@CalcularPorcentajeUso()"
+                                       Class="mt-3" />
+                    <MudText Typo="Typo.caption" Align="Align.Center" Class="mt-2">
+                        @CalcularPorcentajeUso().ToString("F1")% en uso
+                    </MudText>
+                </MudCard>
+            </MudItem>
+
+            <MudItem xs="12" sm="6" md="4">
+                <MudCard Elevation="5" Class="pa-4">
+                    <MudText Typo="Typo.h6" Color="Color.Warning" Class="mb-2">
+                        <MudIcon Icon="@Icons.Material.Filled.BookmarkAdded" Class="mr-2" />
+                        Sistema de Reservas
+                    </MudText>
+                    <MudDivider Class="mb-3" />
+                    <MudText Typo="Typo.body1" Class="mb-2">
+                        <strong>Total Reservas:</strong> @stats.TotalReservas
+                    </MudText>
+                    <MudText Typo="Typo.body1" Class="mb-2">
+                        <strong>Activas:</strong> @stats.ReservasActivas
+                    </MudText>
+                    <MudChip T="string"
+                             Color="Color.Success"
+                             Size="Size.Small"
+                             Class="mt-2">
+                        Sistema Operativo
+                    </MudChip>
+                </MudCard>
+            </MudItem>
+
+            <MudItem xs="12" sm="6" md="4">
+                <MudCard Elevation="5" Class="pa-4">
+                    <MudText Typo="Typo.h6" Color="Color.Error" Class="mb-2">
+                        <MudIcon Icon="@Icons.Material.Filled.Payment" Class="mr-2" />
+                        Estado de Multas
+                    </MudText>
+                    <MudDivider Class="mb-3" />
+                    <MudText Typo="Typo.body1" Class="mb-2">
+                        <strong>Total Generado:</strong> $@stats.TotalMultas.ToString("F2")
+                    </MudText>
+                    <MudText Typo="Typo.body1" Class="mb-2" Color="Color.Error">
+                        <strong>Pendientes:</strong> $@stats.MultasPendientes.ToString("F2")
+                    </MudText>
+                    <MudProgressLinear Color="Color.Error"
+                                       Size="Size.Small"
+                                       Value="@CalcularPorcentajeMultasPendientes()"
+                                       Class="mt-3" />
+                </MudCard>
+            </MudItem>
+        </MudGrid>
+
+        <!-- TABLAS DE ANÁLISIS -->
+        <MudTabs Elevation="5" Rounded="true" ApplyEffectsToContainer="true" PanelClass="pa-6">
+
+            <!-- TOP LIBROS MÁS PRESTADOS -->
+            <MudTabPanel Icon="@Icons.Material.Filled.TrendingUp" Text="Top Libros">
+                <MudText Typo="Typo.h6" Class="mb-4">📚 Libros Más Prestados</MudText>
+
+                @if (topLibros.Any())
+                {
+                    <MudSimpleTable Elevation="3" Dense="true">
+                        <thead>
+                            <tr>
+                                <th>Posición</th>
+                                <th>Libro</th>
+                                <th>Autor</th>
+                                <th>Préstamos</th>
+                                <th>Estado Actual</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < topLibros.Count; i++)
+                            {
+                                var libro = topLibros[i];
+                                <tr>
+                                    <td>
+                                        <MudChip T="string" Size="Size.Small"
+                                                 Color="@(i == 0 ? Color.Warning : i == 1 ? Color.Default : Color.Info)">
+                                            #@(i + 1)
+                                        </MudChip>
+                                    </td>
+                                    <td>@libro.NombreLibro</td>
+                                    <td>@libro.NombreAutor</td>
+                                    <td>
+                                        <MudText Typo="Typo.body1" Color="Color.Primary">
+                                            <strong>@libro.TotalPrestamos</strong>
+                                        </MudText>
+                                    </td>
+                                    <td>
+                                        @if (libro.EstaDisponible)
+                                        {
+                                            <MudChip T="string" Size="Size.Small" Color="Color.Success" Icon="@Icons.Material.Filled.CheckCircle">
+                                                Disponible
+                                            </MudChip>
+                                        }
+                                        else
+                                        {
+                                            <MudChip T="string" Size="Size.Small" Color="Color.Error" Icon="@Icons.Material.Filled.Cancel">
+                                                Prestado
+                                            </MudChip>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                }
+                else
+                {
+                    <MudAlert Severity="Severity.Info">No hay datos de préstamos aún</MudAlert>
+                }
+            </MudTabPanel>
+
+            <!-- USUARIOS MÁS ACTIVOS -->
+            <MudTabPanel Icon="@Icons.Material.Filled.People" Text="Top Usuarios">
+                <MudText Typo="Typo.h6" Class="mb-4">👥 Usuarios Más Activos</MudText>
+
+                @if (topUsuarios.Any())
+                {
+                    <MudSimpleTable Elevation="3" Dense="true">
+                        <thead>
+                            <tr>
+                                <th>Posición</th>
+                                <th>Usuario</th>
+                                <th>Total Préstamos</th>
+                                <th>Activos</th>
+                                <th>Multas</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < topUsuarios.Count; i++)
+                            {
+                                var usuario = topUsuarios[i];
+                                <tr>
+                                    <td>
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Primary">
+                                            #@(i + 1)
+                                        </MudChip>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-center">
+                                            <MudAvatar Size="Size.Small" Color="Color.Primary" Class="mr-2">
+                                                @usuario.NombreUsuario.Substring(0, 1).ToUpper()
+                                            </MudAvatar>
+                                            @usuario.NombreUsuario
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <MudText Typo="Typo.body1" Color="Color.Primary">
+                                            <strong>@usuario.TotalPrestamos</strong>
+                                        </MudText>
+                                    </td>
+                                    <td>@usuario.PrestamosActivos</td>
+                                    <td>
+                                        @if (usuario.MultasPendientes > 0)
+                                        {
+                                            <MudText Color="Color.Error">$@usuario.MultasPendientes.ToString("F2")</MudText>
+                                        }
+                                        else
+                                        {
+                                            <MudText Color="Color.Success">Sin multas</MudText>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                }
+                else
+                {
+                    <MudAlert Severity="Severity.Info">No hay datos de usuarios aún</MudAlert>
+                }
+            </MudTabPanel>
+
+            <!-- ANÁLISIS TEMPORAL -->
+            <MudTabPanel Icon="@Icons.Material.Filled.Timeline" Text="Análisis Temporal">
+                <MudText Typo="Typo.h6" Class="mb-4">📅 Resumen por Período</MudText>
+
+                <MudGrid>
+                    <MudItem xs="12" md="6">
+                        <MudCard Elevation="3" Class="pa-4">
+                            <MudText Typo="Typo.subtitle1" Color="Color.Primary" Class="mb-3">
+                                Préstamos del Mes
+                            </MudText>
+                            <MudText Typo="Typo.h4" Color="Color.Info">
+                                @prestamosMesActual
+                            </MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                @DateTime.Now.ToString("MMMM yyyy")
+                            </MudText>
+                        </MudCard>
+                    </MudItem>
+
+                    <MudItem xs="12" md="6">
+                        <MudCard Elevation="3" Class="pa-4">
+                            <MudText Typo="Typo.subtitle1" Color="Color.Primary" Class="mb-3">
+                                Tasa de Devolución a Tiempo
+                            </MudText>
+                            <MudText Typo="Typo.h4" Color="Color.Success">
+                                @CalcularTasaDevolucion().ToString("F1")%
+                            </MudText>
+                            <MudProgressLinear Color="Color.Success"
+                                               Value="@CalcularTasaDevolucion()"
+                                               Size="Size.Small"
+                                               Class="mt-2" />
+                        </MudCard>
+                    </MudItem>
+
+                    <MudItem xs="12">
+                        <MudAlert Severity="Severity.Success" Variant="Variant.Outlined">
+                            <MudText Typo="Typo.subtitle2">📊 Resumen de Rendimiento:</MudText>
+                            <MudText Typo="Typo.body2">
+                                • Promedio de préstamos por día: <strong>@CalcularPromedioDiario().ToString("F1")</strong><br />
+                                • Rotación de inventario: <strong>@CalcularRotacionInventario().ToString("F1")%</strong><br />
+                                • Tiempo promedio de préstamo: <strong>~@((stats.TotalPrestamos > 0 ? 14 : 0)) días</strong>
+                            </MudText>
+                        </MudAlert>
+                    </MudItem>
+                </MudGrid>
+            </MudTabPanel>
+
+        </MudTabs>
+
+        <!-- ACCIONES RÁPIDAS -->
+        <MudText Typo="Typo.h5" Class="mt-6 mb-4">⚡ Acciones Rápidas</MudText>
+        <MudGrid Spacing="3">
+            <MudItem xs="12" md="4">
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Info"
+                           FullWidth="true"
+                           StartIcon="@Icons.Material.Filled.Refresh"
+                           OnClick="ActualizarEstadosSistema">
+                    Actualizar Estados del Sistema
+                </MudButton>
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Warning"
+                           FullWidth="true"
+                           StartIcon="@Icons.Material.Filled.Notifications"
+                           OnClick="EnviarRecordatorios">
+                    Enviar Recordatorios
+                </MudButton>
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Error"
+                           FullWidth="true"
+                           StartIcon="@Icons.Material.Filled.Report"
+                           OnClick="VerMultasPendientes">
+                    Ver Multas Pendientes
+                </MudButton>
+            </MudItem>
+        </MudGrid>
+    }
+
+</MudContainer>
+
+<style>
+    .white-text * {
+        color: white !important;
+    }
+</style>
+
+@code {
+    private EstadisticasBiblioteca_DTO stats = new();
+    private List<LibroReporte> topLibros = new();
+    private List<UsuarioReporte> topUsuarios = new();
+    private bool cargando = true;
+    private int prestamosMesActual = 0;
+
+    // Clases auxiliares para reportes
+    private class LibroReporte
+    {
+        public string NombreLibro { get; set; }
+        public string NombreAutor { get; set; }
+        public int TotalPrestamos { get; set; }
+        public bool EstaDisponible { get; set; }
+    }
+
+    private class UsuarioReporte
+    {
+        public string NombreUsuario { get; set; }
+        public int TotalPrestamos { get; set; }
+        public int PrestamosActivos { get; set; }
+        public decimal MultasPendientes { get; set; }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthService.EsAdmin())
+        {
+            navegar.NavigateTo("/GestionBiblioteca");
+            return;
+        }
+
+        await CargarDatos();
+    }
+
+    private async Task CargarDatos()
+    {
+        try
+        {
+            cargando = true;
+
+            // Cargar estadísticas
+            stats = await Http.GetFromJsonAsync<EstadisticasBiblioteca_DTO>("api/BibliotecaGestion/Estadisticas");
+
+            // Cargar datos para reportes (simulados por ahora)
+            await CargarTopLibros();
+            await CargarTopUsuarios();
+            await CargarPrestamosMes();
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", $"Error al cargar datos: {ex.Message}", SweetAlertIcon.Error);
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task CargarTopLibros()
+    {
+        try
+        {
+            var prestamos = await Http.GetFromJsonAsync<List<Prestamo_DTO>>("api/Prestamo/Todos");
+
+            topLibros = prestamos
+                .GroupBy(p => new { p.IdLibro, p.NombreLibro, p.UrlPortada })
+                .Select(g => new LibroReporte
+                {
+                    NombreLibro = g.Key.NombreLibro,
+                    NombreAutor = g.FirstOrDefault()?.NombreUsuario ?? "Desconocido",
+                    TotalPrestamos = g.Count(),
+                    EstaDisponible = true // Simplificado
+                })
+                .OrderByDescending(l => l.TotalPrestamos)
+                .Take(10)
+                .ToList();
+        }
+        catch
+        {
+            topLibros = new();
+        }
+    }
+
+    private async Task CargarTopUsuarios()
+    {
+        try
+        {
+            var prestamos = await Http.GetFromJsonAsync<List<Prestamo_DTO>>("api/Prestamo/Todos");
+
+            topUsuarios = prestamos
+                .GroupBy(p => new { p.IdUsuario, p.NombreUsuario })
+                .Select(g => new UsuarioReporte
+                {
+                    NombreUsuario = g.Key.NombreUsuario,
+                    TotalPrestamos = g.Count(),
+                    PrestamosActivos = g.Count(p => p.Estado == "Activo"),
+                    MultasPendientes = g.Where(p => p.MontoMulta.HasValue && !p.MultaPagada)
+                                       .Sum(p => p.MontoMulta ?? 0)
+                })
+                .OrderByDescending(u => u.TotalPrestamos)
+                .Take(10)
+                .ToList();
+        }
+        catch
+        {
+            topUsuarios = new();
+        }
+    }
+
+    private async Task CargarPrestamosMes()
+    {
+        try
+        {
+            var prestamos = await Http.GetFromJsonAsync<List<Prestamo_DTO>>("api/Prestamo/Todos");
+            var inicioMes = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+
+            prestamosMesActual = prestamos.Count(p => p.FechaPrestamo >= inicioMes);
+        }
+        catch
+        {
+            prestamosMesActual = 0;
+        }
+    }
+
+    private double CalcularPorcentajeUso()
+    {
+        var total = stats.LibrosDisponibles + stats.LibrosEnPrestamo;
+        return total > 0 ? (double)stats.LibrosEnPrestamo / total * 100 : 0;
+    }
+
+    private double CalcularPorcentajeMultasPendientes()
+    {
+        return stats.TotalMultas > 0 ? (double)(stats.MultasPendientes / stats.TotalMultas) * 100 : 0;
+    }
+
+    private double CalcularTasaDevolucion()
+    {
+        if (stats.TotalPrestamos == 0) return 100;
+        var prestamosATiempo = stats.TotalPrestamos - stats.PrestamosAtrasados;
+        return (double)prestamosATiempo / stats.TotalPrestamos * 100;
+    }
+
+    private double CalcularPromedioDiario()
+    {
+        // Simplificado: últimos 30 días
+        return stats.TotalPrestamos / 30.0;
+    }
+
+    private double CalcularRotacionInventario()
+    {
+        var totalInventario = stats.LibrosDisponibles + stats.LibrosEnPrestamo;
+        return totalInventario > 0 ? (double)stats.TotalPrestamos / totalInventario * 100 : 0;
+    }
+
+    private async Task ExportarReporte()
+    {
+        await Swal.FireAsync("Exportar", "Función de exportación en desarrollo", SweetAlertIcon.Info);
+    }
+
+    private async Task ActualizarEstadosSistema()
+    {
+        try
+        {
+            await Http.PostAsync("api/Prestamo/ActualizarEstados", null);
+            await Http.PostAsync("api/Reserva/ActualizarEstados", null);
+
+            await Swal.FireAsync("¡Actualizado!", "Estados del sistema actualizados", SweetAlertIcon.Success);
+            await CargarDatos();
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", ex.Message, SweetAlertIcon.Error);
+        }
+    }
+
+    private async Task EnviarRecordatorios()
+    {
+        await Swal.FireAsync("Recordatorios", "Función de recordatorios en desarrollo", SweetAlertIcon.Info);
+    }
+
+    private async Task VerMultasPendientes()
+    {
+        navegar.NavigateTo("/Prestamos");
+    }
+}

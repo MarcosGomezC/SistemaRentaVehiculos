@@ -253,10 +253,10 @@
         transition: transform 0.3s ease, box-shadow 0.3s ease;
     }
 
-    .hover-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 10px 20px rgba(0,0,0,0.2) !important;
-    }
+        .hover-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2) !important;
+        }
 
     .white-text * {
         color: white !important;
@@ -284,11 +284,29 @@
         {
             cargando = true;
             estadisticas = await Http.GetFromJsonAsync<EstadisticasBiblioteca_DTO>("api/BibliotecaGestion/Estadisticas");
+
+            // Si estadisticas es null, inicializar con valores por defecto
+            if (estadisticas == null)
+            {
+                estadisticas = new EstadisticasBiblioteca_DTO();
+            }
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Error al cargar estadísticas: {ex.Message}");
-            estadisticas = new EstadisticasBiblioteca_DTO();
+            // Inicializar con valores por defecto en caso de error
+            estadisticas = new EstadisticasBiblioteca_DTO
+            {
+                TotalPrestamos = 0,
+                PrestamosActivos = 0,
+                PrestamosAtrasados = 0,
+                TotalReservas = 0,
+                ReservasActivas = 0,
+                TotalMultas = 0,
+                MultasPendientes = 0,
+                LibrosDisponibles = 0,
+                LibrosEnPrestamo = 0
+            };
         }
         finally
         {

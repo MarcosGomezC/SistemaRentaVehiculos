@@ -254,8 +254,15 @@
             @if (libroSeleccionado != null)
             {
                 <MudItem xs="12">
-                    <MudAlert Severity="@(libroSeleccionado.EstaDisponible? Severity.Success: Severity.Warning)">
-                        Copias disponibles: @libroSeleccionado.CopiasDisponibles
+                    <MudAlert Severity="@(libroSeleccionado.CopiasDisponibles > 0 ? Severity.Success : Severity.Warning)">
+                        @if (libroSeleccionado.CopiasDisponibles > 0)
+                        {
+                            <text>✓ Copias disponibles: <strong>@libroSeleccionado.CopiasDisponibles</strong></text>
+                        }
+                        else
+                        {
+                            <text>⚠️ No hay copias disponibles. El libro debe estar en inventario.</text>
+                        }
                     </MudAlert>
                 </MudItem>
             }
@@ -399,13 +406,15 @@
     {
         await Task.Delay(100, token);
 
-        if (string.IsNullOrEmpty(value))
-            return todosUsuarios.Where(u => u.Activo).Take(10);
+        // FILTRAR: Excluir Admin y Empleado, solo mostrar Clientes
+        var usuariosClientes = todosUsuarios.Where(u => u.Activo && u.Rol == "Cliente");
 
-        return todosUsuarios
-            .Where(u => u.Activo && (
-                u.NombreUsuario.Contains(value, StringComparison.OrdinalIgnoreCase) ||
-                u.Email.Contains(value, StringComparison.OrdinalIgnoreCase)))
+        if (string.IsNullOrEmpty(value))
+            return usuariosClientes.Take(10);
+
+        return usuariosClientes
+            .Where(u => u.NombreUsuario.Contains(value, StringComparison.OrdinalIgnoreCase) ||
+                       u.Email.Contains(value, StringComparison.OrdinalIgnoreCase))
             .Take(10);
     }
 

@@ -363,6 +363,56 @@ namespace BlazorCTH.Server.Controllers
             }
         }
 
+        // NUEVO: Marcar manualmente una reserva como disponible
+        [HttpPut("MarcarDisponible/{idReserva}")]
+        public async Task<ActionResult> MarcarComoDisponible(int idReserva)
+        {
+            try
+            {
+                var reserva = await _db.Reservas
+                    .Include(r => r.Libro)
+                    .FirstOrDefaultAsync(r => r.Id == idReserva);
+
+                if (reserva == null)
+                    return NotFound("Reserva no encontrada");
+
+                if (reserva.Estado != EstadoReserva.EnCola)
+                    return BadRequest("Solo se pueden marcar como disponibles las reservas en cola");
+
+                // Verificar que haya inventario disponible
+                var inventario = await _db.InventarioLibros
+                    .FirstOrDefaultAsync(i => i.IdLibro == reserva.IdLibro);
+
+                if (inventario == null || inventario.CopiasDisponibles <= 0)
+                    return BadRequest("No hay copias disponibles para marcar esta reserva");
+
+                // Marcar como disponible
+                var config = await _db.ConfiguracionBiblioteca.FirstOrDefaultAsync();
+
+                reserva.Estado = EstadoReserva.Disponible;
+                reserva.FechaExpiracion = DateTime.Now.AddDays(config?.DiasValidezReserva ?? 3);
+                reserva.PosicionCola = 0;
+
+                // Actualizar inventario
+                inventario.CopiasReservadas++;
+
+                // Actualizar posiciones de la cola
+                await ActualizarPosicionesCola(reserva.IdLibro);
+
+                await _db.SaveChangesAsync();
+
+                return Ok(new
+                {
+                    Mensaje = "Reserva marcada como disponible",
+                    FechaExpiracion = reserva.FechaExpiracion
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Error al marcar como disponible: {ex.Message}");
+            }
+        }
+
         // Método auxiliar para actualizar posiciones en cola
         private async Task ActualizarPosicionesCola(int idLibro)
         {
