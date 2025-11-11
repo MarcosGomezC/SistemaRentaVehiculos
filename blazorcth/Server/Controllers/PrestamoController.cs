@@ -63,12 +63,18 @@ namespace BlazorCTH.Server.Controllers
                 if (multasPendientes > 0)
                     return BadRequest($"El usuario tiene multas pendientes por ${multasPendientes:F2}");
 
-                // Verificar disponibilidad del libro
+                // Verificar disponibilidad del libro en inventario
                 var inventario = await _db.InventarioLibros
                     .FirstOrDefaultAsync(i => i.IdLibro == dto.IdLibro);
 
-                if (inventario == null || inventario.CopiasDisponibles <= 0)
-                    return BadRequest("No hay copias disponibles de este libro");
+                if (inventario == null)
+                    return BadRequest("Este libro no tiene inventario registrado");
+
+                // VALIDACIÓN CRÍTICA: Verificar copias realmente disponibles
+                var copiasRealmenteDisponibles = inventario.CopiasTotales - inventario.CopiasEnPrestamo - inventario.CopiasReservadas;
+
+                if (copiasRealmenteDisponibles <= 0)
+                    return BadRequest($"No hay copias disponibles. Total: {inventario.CopiasTotales}, En préstamo: {inventario.CopiasEnPrestamo}, Reservadas: {inventario.CopiasReservadas}");
 
                 // Crear el préstamo
                 var prestamo = new Prestamo
@@ -84,7 +90,7 @@ namespace BlazorCTH.Server.Controllers
                 _db.Prestamos.Add(prestamo);
 
                 // Actualizar inventario
-                inventario.CopiasDisponibles--;
+                inventario.CopiasDisponibles = copiasRealmenteDisponibles - 1;
                 inventario.CopiasEnPrestamo++;
 
                 await _db.SaveChangesAsync();

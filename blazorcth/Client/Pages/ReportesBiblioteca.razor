@@ -170,6 +170,9 @@
                     <MudText Typo="Typo.body1" Class="mb-2" Color="Color.Error">
                         <strong>Pendientes:</strong> $@stats.MultasPendientes.ToString("F2")
                     </MudText>
+                    <MudText Typo="Typo.body1" Class="mb-2" Color="Color.Success">
+                        <strong>Pagados:</strong> $@((@stats.TotalMultas - @stats.MultasPendientes).ToString("F2"))
+                    </MudText>
                     <MudProgressLinear Color="Color.Error"
                                        Size="Size.Small"
                                        Value="@CalcularPorcentajeMultasPendientes()"
@@ -397,6 +400,7 @@
     private List<UsuarioReporte> topUsuarios = new();
     private bool cargando = true;
     private int prestamosMesActual = 0;
+    
 
     // Clases auxiliares para reportes
     private class LibroReporte

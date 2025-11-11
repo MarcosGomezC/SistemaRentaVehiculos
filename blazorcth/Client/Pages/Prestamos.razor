@@ -175,7 +175,7 @@
                                            Title="Devolver"
                                            OnClick="@(() => DevolverLibro(context.Id))" />
 
-                            @if (context.PuedeRenovar)
+                            @if (context.PuedeRenovar && context.Estado != "Atrasado")
                             {
                                 <MudIconButton Icon="@Icons.Material.Filled.Autorenew"
                                                Color="Color.Info"
@@ -185,7 +185,8 @@
                             }
                         }
 
-                        @if (context.MontoMulta.HasValue && context.MontoMulta > 0 && !context.MultaPagada)
+                        @* Solo permitir pagar multa si el libro YA fue devuelto *@
+                        @if (context.Estado == "Devuelto" && context.MontoMulta.HasValue && context.MontoMulta > 0 && !context.MultaPagada)
                         {
                             <MudIconButton Icon="@Icons.Material.Filled.Payment"
                                            Color="Color.Warning"

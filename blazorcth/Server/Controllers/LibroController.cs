@@ -32,14 +32,14 @@ namespace server.Controllers
                     UrlPortada = l.UrlPortada,
                     Descripcion = l.Descripcion,
 
-                    // NUEVO: Agregar información de inventario
+                    // Información de inventario - CÁLCULO CORRECTO
                     CopiasDisponibles = _db.InventarioLibros
                         .Where(i => i.IdLibro == l.Id)
-                        .Select(i => i.CopiasDisponibles)
+                        .Select(i => i.CopiasTotales - i.CopiasEnPrestamo - i.CopiasReservadas)
                         .FirstOrDefault(),
                     EstaDisponible = _db.InventarioLibros
                         .Where(i => i.IdLibro == l.Id)
-                        .Select(i => i.CopiasDisponibles > 0)
+                        .Select(i => (i.CopiasTotales - i.CopiasEnPrestamo - i.CopiasReservadas) > 0)
                         .FirstOrDefault(),
                     PersonasEnCola = _db.Reservas
                         .Count(r => r.IdLibro == l.Id && r.Estado == BlazorCTH.Server.Modelo.EstadoReserva.EnCola)

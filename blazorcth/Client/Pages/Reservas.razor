@@ -287,15 +287,12 @@
                             </div>
                             <div class="d-flex align-center gap-2">
                                 <MudChip T="string" Color="Color.Primary">Posición #@reserva.PosicionCola</MudChip>
-                                @if (reserva.PosicionCola == 1)
-                                {
                                     <MudTooltip Text="Marcar como disponible para este usuario">
                                         <MudIconButton Icon="@Icons.Material.Filled.CheckCircle"
                                                        Color="Color.Success"
                                                        Size="Size.Small"
                                                        OnClick="@(() => MarcarComoDisponible(reserva.Id))" />
                                     </MudTooltip>
-                                }
                             </div>
                         </div>
                     </MudListItem>

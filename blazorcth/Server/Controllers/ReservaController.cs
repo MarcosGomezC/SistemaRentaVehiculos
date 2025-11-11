@@ -137,6 +137,18 @@ namespace BlazorCTH.Server.Controllers
                     return BadRequest("La reserva ha expirado");
                 }
 
+                // VALIDACIÓN CRÍTICA: Verificar inventario real
+                var inventario = await _db.InventarioLibros
+                    .FirstOrDefaultAsync(i => i.IdLibro == reserva.IdLibro);
+
+                if (inventario == null)
+                    return BadRequest("El libro no tiene inventario registrado");
+
+                var copiasRealmenteDisponibles = inventario.CopiasTotales - inventario.CopiasEnPrestamo;
+
+                if (copiasRealmenteDisponibles <= 0)
+                    return BadRequest($"No hay copias disponibles para recoger. Total: {inventario.CopiasTotales}, En préstamo: {inventario.CopiasEnPrestamo}, Reservadas: {inventario.CopiasReservadas}");
+
                 // Crear préstamo
                 var config = await _db.ConfiguracionBiblioteca.FirstOrDefaultAsync();
                 var prestamo = new Prestamo
@@ -154,17 +166,18 @@ namespace BlazorCTH.Server.Controllers
                 // Actualizar reserva
                 reserva.Estado = EstadoReserva.Recogido;
 
-                // Actualizar inventario
-                var inventario = await _db.InventarioLibros
-                    .FirstOrDefaultAsync(i => i.IdLibro == reserva.IdLibro);
-
-                if (inventario != null)
-                {
-                    inventario.CopiasReservadas--;
-                    inventario.CopiasEnPrestamo++;
-                }
+                // Actualizar inventario correctamente
+                inventario.CopiasReservadas--;
+                inventario.CopiasEnPrestamo++;
+                inventario.CopiasDisponibles = inventario.CopiasTotales - inventario.CopiasEnPrestamo - inventario.CopiasReservadas;
 
                 await _db.SaveChangesAsync();
+
+                // IMPORTANTE: Actualizar cola después de recoger
+                await ActualizarPosicionesCola(reserva.IdLibro);
+
+                // Si había más personas en cola y ahora hay inventario, procesar siguiente
+                await ProcesarSiguienteEnCola(reserva.IdLibro);
 
                 return Ok(new
                 {
@@ -416,11 +429,13 @@ namespace BlazorCTH.Server.Controllers
         // Método auxiliar para actualizar posiciones en cola
         private async Task ActualizarPosicionesCola(int idLibro)
         {
+            // Obtener todas las reservas en cola y ordenarlas
             var reservasEnCola = await _db.Reservas
                 .Where(r => r.IdLibro == idLibro && r.Estado == EstadoReserva.EnCola)
-                .OrderBy(r => r.PosicionCola)
+                .OrderBy(r => r.FechaReserva) // Ordenar por fecha de reserva (FIFO)
                 .ToListAsync();
 
+            // Reasignar posiciones desde 1
             int posicion = 1;
             foreach (var reserva in reservasEnCola)
             {
