@@ -41,8 +41,8 @@ namespace BlazorCTH.Server.Controllers
                 // Verificar que el usuario no tenga ya una reserva activa de este libro
                 var reservaExistente = await _db.Reservas
                     .AnyAsync(r => r.IdUsuario == dto.IdUsuario &&
-                                  r.IdLibro == dto.IdLibro &&
-                                  (r.Estado == EstadoReserva.EnCola || r.Estado == EstadoReserva.Disponible));
+                                    r.IdLibro == dto.IdLibro &&
+                                    (r.Estado == EstadoReserva.EnCola || r.Estado == EstadoReserva.Disponible));
 
                 if (reservaExistente)
                     return BadRequest("Ya tienes una reserva activa para este libro");
@@ -50,8 +50,8 @@ namespace BlazorCTH.Server.Controllers
                 // Verificar que el usuario no tenga el libro prestado
                 var tienePrestamo = await _db.Prestamos
                     .AnyAsync(p => p.IdUsuario == dto.IdUsuario &&
-                                  p.IdLibro == dto.IdLibro &&
-                                  p.Estado == EstadoPrestamo.Activo);
+                                    p.IdLibro == dto.IdLibro &&
+                                    p.Estado == EstadoPrestamo.Activo);
 
                 if (tienePrestamo)
                     return BadRequest("Ya tienes este libro en préstamo");
@@ -66,7 +66,7 @@ namespace BlazorCTH.Server.Controllers
                 // Calcular posición en cola
                 var posicionCola = await _db.Reservas
                     .CountAsync(r => r.IdLibro == dto.IdLibro &&
-                                    (r.Estado == EstadoReserva.EnCola || r.Estado == EstadoReserva.Disponible)) + 1;
+                                     (r.Estado == EstadoReserva.EnCola || r.Estado == EstadoReserva.Disponible)) + 1;
 
                 var reserva = new Reserva
                 {
@@ -82,10 +82,12 @@ namespace BlazorCTH.Server.Controllers
 
                 _db.Reservas.Add(reserva);
 
-                // Si está disponible, actualizar inventario
+                // Si está disponible, actualizar inventario (CopiasReservadas y CopiasDisponibles)
                 if (reserva.Estado == EstadoReserva.Disponible)
                 {
                     inventario.CopiasReservadas++;
+                    // CAMBIO: Decrementar CopiasDisponibles al asignar la copia a esta reserva
+                    inventario.CopiasDisponibles--;
                 }
 
                 await _db.SaveChangesAsync();
@@ -133,21 +135,35 @@ namespace BlazorCTH.Server.Controllers
                 if (DateTime.Now > reserva.FechaExpiracion)
                 {
                     reserva.Estado = EstadoReserva.Expirado;
+
+                    // Al expirar, también debemos actualizar el inventario (liberar la copia)
+                    var inventarioExpiracion = await _db.InventarioLibros.FirstOrDefaultAsync(i => i.IdLibro == reserva.IdLibro);
+                    if (inventarioExpiracion != null && inventarioExpiracion.CopiasReservadas > 0)
+                    {
+                        inventarioExpiracion.CopiasReservadas--;
+                        // CAMBIO: Incrementar CopiasDisponibles
+                        inventarioExpiracion.CopiasDisponibles++;
+                        await ProcesarSiguienteEnCola(reserva.IdLibro);
+                    }
+
                     await _db.SaveChangesAsync();
                     return BadRequest("La reserva ha expirado");
                 }
 
-                // VALIDACIÓN CRÍTICA: Verificar inventario real
+                // VALIDACIÓN CRÍTICA: Verificar inventario
                 var inventario = await _db.InventarioLibros
                     .FirstOrDefaultAsync(i => i.IdLibro == reserva.IdLibro);
 
                 if (inventario == null)
                     return BadRequest("El libro no tiene inventario registrado");
 
-                var copiasRealmenteDisponibles = inventario.CopiasTotales - inventario.CopiasEnPrestamo;
-
-                if (copiasRealmenteDisponibles <= 0)
-                    return BadRequest($"No hay copias disponibles para recoger. Total: {inventario.CopiasTotales}, En préstamo: {inventario.CopiasEnPrestamo}, Reservadas: {inventario.CopiasReservadas}");
+                // Se elimina la validación redundante/confusa `copiasRealmenteDisponibles`
+                // y se confía en que `CopiasReservadas` sea > 0, ya que es lo que se va a liberar.
+                if (inventario.CopiasReservadas <= 0)
+                {
+                    // Esto indica una inconsistencia en el inventario.
+                    return StatusCode(500, $"Error de inventario: La cantidad de copias reservadas ({inventario.CopiasReservadas}) es incoherente para esta reserva disponible.");
+                }
 
                 // Crear préstamo
                 var config = await _db.ConfiguracionBiblioteca.FirstOrDefaultAsync();
@@ -166,9 +182,11 @@ namespace BlazorCTH.Server.Controllers
                 // Actualizar reserva
                 reserva.Estado = EstadoReserva.Recogido;
 
-                // Actualizar inventario correctamente
+                // Actualizar inventario
                 inventario.CopiasReservadas--;
                 inventario.CopiasEnPrestamo++;
+                // La línea CopiasDisponibles = CopiasTotales - CopiasEnPrestamo - CopiasReservadas
+                // se mantiene, ya que refleja el estado actual después de los cambios.
                 inventario.CopiasDisponibles = inventario.CopiasTotales - inventario.CopiasEnPrestamo - inventario.CopiasReservadas;
 
                 await _db.SaveChangesAsync();
@@ -176,7 +194,14 @@ namespace BlazorCTH.Server.Controllers
                 // IMPORTANTE: Actualizar cola después de recoger
                 await ActualizarPosicionesCola(reserva.IdLibro);
 
-                // Si había más personas en cola y ahora hay inventario, procesar siguiente
+                // Si había más personas en cola y ahora hay inventario (es decir, CopiasDisponibles aumentó
+                // al no haber CopiasReservadas y no haber entrado en préstamos), procesar siguiente.
+                // En este caso, la lógica de ProcesarSiguienteEnCola es mejor manejarla
+                // en la devolución de un libro, pero aquí se dispara al liberar el "apartado" de la reserva.
+                // Si la copia se convierte en préstamo, no se libera una copia.
+                // Sin embargo, si el inventario.CopiasDisponibles pasa a ser 1 o más, se procesa la cola.
+                // La función ProcesarSiguienteEnCola asume que hay inventario real.
+                // Mantenemos la llamada, aunque su efecto es nulo si no hay más disponibilidad.
                 await ProcesarSiguienteEnCola(reserva.IdLibro);
 
                 return Ok(new
@@ -217,16 +242,26 @@ namespace BlazorCTH.Server.Controllers
 
                     if (inventario != null)
                     {
-                        inventario.CopiasReservadas--;
+                        if (inventario.CopiasReservadas > 0)
+                        {
+                            inventario.CopiasReservadas--;
+                            // CAMBIO: Incrementar CopiasDisponibles al liberar la copia reservada
+                            inventario.CopiasDisponibles++;
+                        }
                     }
                 }
 
                 await _db.SaveChangesAsync();
 
-                // Actualizar posiciones en cola
-                if (estadoAnterior == EstadoReserva.EnCola)
+                // Actualizar posiciones en cola y procesar siguiente si la reserva cancelada estaba 'Disponible'
+                if (estadoAnterior == EstadoReserva.EnCola || estadoAnterior == EstadoReserva.Disponible)
                 {
                     await ActualizarPosicionesCola(reserva.IdLibro);
+                    // Si se canceló una reserva Disponible, se liberó una copia. Intentar asignar al siguiente.
+                    if (estadoAnterior == EstadoReserva.Disponible)
+                    {
+                        await ProcesarSiguienteEnCola(reserva.IdLibro);
+                    }
                 }
 
                 return Ok("Reserva cancelada exitosamente");
@@ -346,7 +381,7 @@ namespace BlazorCTH.Server.Controllers
             {
                 var reservasExpiradas = await _db.Reservas
                     .Where(r => r.Estado == EstadoReserva.Disponible &&
-                               r.FechaExpiracion < DateTime.Now)
+                                 r.FechaExpiracion < DateTime.Now)
                     .ToListAsync();
 
                 foreach (var reserva in reservasExpiradas)
@@ -359,7 +394,12 @@ namespace BlazorCTH.Server.Controllers
 
                     if (inventario != null)
                     {
-                        inventario.CopiasReservadas--;
+                        if (inventario.CopiasReservadas > 0)
+                        {
+                            inventario.CopiasReservadas--;
+                            // CAMBIO: Incrementar CopiasDisponibles al expirar
+                            inventario.CopiasDisponibles++;
+                        }
                     }
 
                     // Procesar siguiente en cola
@@ -408,6 +448,8 @@ namespace BlazorCTH.Server.Controllers
 
                 // Actualizar inventario
                 inventario.CopiasReservadas++;
+                // CAMBIO: Decrementar CopiasDisponibles al asignar la copia
+                inventario.CopiasDisponibles--;
 
                 // Actualizar posiciones de la cola
                 await ActualizarPosicionesCola(reserva.IdLibro);
@@ -442,12 +484,26 @@ namespace BlazorCTH.Server.Controllers
                 reserva.PosicionCola = posicion++;
             }
 
+            // No hacemos SaveChanges aquí, ya que se espera que se haga en el método que llama
+            // si forma parte de una transacción mayor. Sin embargo, para fines de coherencia
+            // en la lógica auxiliar que es llamada de forma independiente (como en ActualizarEstadosReservas),
+            // lo mantenemos. Lo ideal sería usar SaveChangesAsync fuera.
+            // Para mantener la lógica original, mantendré SaveChangesAsync.
             await _db.SaveChangesAsync();
         }
 
         // Método auxiliar para procesar siguiente en cola
         private async Task ProcesarSiguienteEnCola(int idLibro)
         {
+            // CAMBIO: Primero verificamos si hay copias disponibles ANTES de procesar la cola
+            var inventario = await _db.InventarioLibros.FirstOrDefaultAsync(i => i.IdLibro == idLibro);
+
+            // Si no hay inventario o no hay copias disponibles, no hacemos nada.
+            if (inventario == null || inventario.CopiasDisponibles <= 0)
+            {
+                return;
+            }
+
             var siguienteReserva = await _db.Reservas
                 .Where(r => r.IdLibro == idLibro && r.Estado == EstadoReserva.EnCola)
                 .OrderBy(r => r.PosicionCola)
@@ -461,16 +517,17 @@ namespace BlazorCTH.Server.Controllers
                 siguienteReserva.FechaExpiracion = DateTime.Now.AddDays(config?.DiasValidezReserva ?? 3);
                 siguienteReserva.PosicionCola = 0;
 
-                var inventario = await _db.InventarioLibros
-                    .FirstOrDefaultAsync(i => i.IdLibro == idLibro);
+                // Actualizar inventario
+                inventario.CopiasReservadas++;
+                // CAMBIO: Decrementar CopiasDisponibles
+                inventario.CopiasDisponibles--;
 
-                if (inventario != null)
-                {
-                    inventario.CopiasReservadas++;
-                }
+                await _db.SaveChangesAsync();
 
+                // Actualizar posiciones de la cola restante
                 await ActualizarPosicionesCola(idLibro);
             }
         }
+
     }
 }

@@ -17,7 +17,14 @@
                 Volver al Panel
             </MudButton>
         </MudItem>
-        <MudItem xs="12" md="6" Class="d-flex justify-end">
+        <MudItem xs="12" md="6" Class="d-flex justify-end gap-2">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Warning"
+                       StartIcon="@Icons.Material.Filled.Update"
+                       OnClick="ActualizarEstados">
+                Actualizar Estados
+            </MudButton>
+
             <MudButton Variant="Variant.Filled"
                        Color="Color.Primary"
                        StartIcon="@Icons.Material.Filled.Add"
@@ -31,7 +38,6 @@
         📌 Gestión de Reservas
     </MudText>
 
-    <!-- FILTROS -->
     <MudCard Elevation="5" Class="mb-4 pa-4">
         <MudGrid>
             <MudItem xs="12" md="5">
@@ -68,7 +74,6 @@
         </MudGrid>
     </MudCard>
 
-    <!-- TABLA DE RESERVAS -->
     @if (cargando)
     {
         <div class="d-flex justify-center py-8">
@@ -177,6 +182,7 @@
                                            Title="Cancelar Reserva"
                                            OnClick="@(() => CancelarReserva(context.Id))" />
                         }
+
                     </MudButtonGroup>
                 </MudTd>
             </RowTemplate>
@@ -189,7 +195,6 @@
 
 </MudContainer>
 
-<!-- DIÁLOGO NUEVA RESERVA -->
 <MudDialog @bind-Visible="mostrarDialogoNueva">
     <TitleContent>
         <MudText Typo="Typo.h5">Crear Nueva Reserva</MudText>
@@ -263,7 +268,6 @@
     </DialogActions>
 </MudDialog>
 
-<!-- DIÁLOGO COLA DE ESPERA -->
 <MudDialog @bind-Visible="mostrarDialogoCola">
     <TitleContent>
         <MudText Typo="Typo.h5">Cola de Espera del Libro</MudText>
@@ -287,12 +291,12 @@
                             </div>
                             <div class="d-flex align-center gap-2">
                                 <MudChip T="string" Color="Color.Primary">Posición #@reserva.PosicionCola</MudChip>
-                                    <MudTooltip Text="Marcar como disponible para este usuario">
-                                        <MudIconButton Icon="@Icons.Material.Filled.CheckCircle"
-                                                       Color="Color.Success"
-                                                       Size="Size.Small"
-                                                       OnClick="@(() => MarcarComoDisponible(reserva.Id))" />
-                                    </MudTooltip>
+                                <MudTooltip Text="Marcar como disponible para este usuario">
+                                    <MudIconButton Icon="@Icons.Material.Filled.CheckCircle"
+                                                   Color="Color.Success"
+                                                   Size="Size.Small"
+                                                   OnClick="@(() => MarcarComoDisponible(reserva.Id))" />
+                                </MudTooltip>
                             </div>
                         </div>
                     </MudListItem>
@@ -458,7 +462,6 @@
     {
         await Task.Delay(100, token);
 
-        // FILTRAR: Excluir Admin y Empleado, solo mostrar Clientes
         var usuariosClientes = todosUsuarios.Where(u => u.Activo && u.Rol == "Cliente");
 
         if (string.IsNullOrEmpty(value))
@@ -466,7 +469,7 @@
 
         return usuariosClientes
             .Where(u => u.NombreUsuario.Contains(value, StringComparison.OrdinalIgnoreCase) ||
-                       u.Email.Contains(value, StringComparison.OrdinalIgnoreCase))
+                        u.Email.Contains(value, StringComparison.OrdinalIgnoreCase))
             .Take(10);
     }
 
@@ -479,7 +482,7 @@
 
         return todosLibros
             .Where(l => l.Nombre.Contains(value, StringComparison.OrdinalIgnoreCase) ||
-                       l.NombreAutor.Contains(value, StringComparison.OrdinalIgnoreCase))
+                        l.NombreAutor.Contains(value, StringComparison.OrdinalIgnoreCase))
             .Take(10);
     }
 
@@ -618,7 +621,6 @@
 
         try
         {
-            // Llamar a un nuevo endpoint que marque la reserva como disponible
             var response = await Http.PutAsync($"api/Reserva/MarcarDisponible/{idReserva}", null);
 
             if (response.IsSuccessStatusCode)
@@ -636,6 +638,44 @@
         catch (Exception ex)
         {
             await Swal.FireAsync("Error", $"Error: {ex.Message}", SweetAlertIcon.Error);
+        }
+    }
+
+    // MÉTODO PARA ACTUALIZAR ESTADOS (incluye marcar como Expirado si la fecha pasó)
+    private async Task ActualizarEstados()
+    {
+        var confirmacion = await Swal.FireAsync(new SweetAlertOptions
+        {
+            Title = "¿Actualizar estados?",
+            Text = "Esto revisará todas las reservas 'Disponible' y las marcará como 'Expirado' si su fecha límite de recogida ha pasado. Esto devuelve el libro al inventario.",
+            Icon = SweetAlertIcon.Question,
+            ShowCancelButton = true,
+            ConfirmButtonText = "Sí, actualizar",
+            CancelButtonText = "Cancelar"
+        });
+
+        if (!confirmacion.IsConfirmed) return;
+
+        try
+        {
+
+            var response = await Http.PostAsync("api/Reserva/ActualizarEstados", null);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var mensaje = await response.Content.ReadAsStringAsync();
+                await Swal.FireAsync("¡Actualizado!", mensaje, SweetAlertIcon.Success);
+                await CargarReservas(); 
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                await Swal.FireAsync("Error", error, SweetAlertIcon.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error", $"Error al actualizar estados: {ex.Message}", SweetAlertIcon.Error);
         }
     }
 }

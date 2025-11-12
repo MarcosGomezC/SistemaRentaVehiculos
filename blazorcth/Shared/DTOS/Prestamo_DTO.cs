@@ -29,4 +29,10 @@ namespace BlazorCTH.Shared.DTOS
         public int IdUsuario { get; set; }
         public int IdLibro { get; set; }
     }
+    // ResponseDevolucionDTO.cs (nuevo archivo)
+    public class ResponseDevolucionDTO
+    {
+        public string Mensaje { get; set; }
+        public decimal? MontoMulta { get; set; }
+    }
 }

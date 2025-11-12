@@ -28,9 +28,10 @@ namespace BlazorCTH.Server.Controllers
         private async Task<decimal> CalcularMulta(DateTime fechaDevolucionEsperada)
         {
             var config = await ObtenerConfiguracion();
-            var diasRetraso = (DateTime.Now - fechaDevolucionEsperada).Days;
-
-            if (diasRetraso <= 0) return 0;
+ 
+            if (DateTime.Now <= fechaDevolucionEsperada) return 0;
+            var diferencia = DateTime.Now.Subtract(fechaDevolucionEsperada);       
+            var diasRetraso = (int)Math.Ceiling(diferencia.TotalDays);
 
             return diasRetraso * config.MultaPorDia;
         }
@@ -108,7 +109,7 @@ namespace BlazorCTH.Server.Controllers
                     FechaPrestamo = prestamo.FechaPrestamo,
                     FechaDevolucionEsperada = prestamo.FechaDevolucionEsperada,
                     Estado = prestamo.Estado.ToString(),
-                    DiasRestantes = (prestamo.FechaDevolucionEsperada - DateTime.Now).Days
+                    DiasRestantes = (int)Math.Ceiling((prestamo.FechaDevolucionEsperada - DateTime.Now).TotalDays)
                 };
 
                 return Ok(prestamoDto);
@@ -175,9 +176,7 @@ namespace BlazorCTH.Server.Controllers
                 return Ok(new
                 {
                     Mensaje = "Libro devuelto exitosamente",
-                    MontoMulta = prestamo.MontoMulta,
-                    TieneMulta = prestamo.MontoMulta > 0,
-                    MultaPagada = prestamo.MultaPagada
+                    MontoMulta = prestamo.MontoMulta
                 });
             }
             catch (Exception ex)
@@ -280,12 +279,13 @@ namespace BlazorCTH.Server.Controllers
                 {
                     // Calcular multa en tiempo real si está atrasado
                     decimal? multaActual = p.MontoMulta;
-                    if ((p.Estado == EstadoPrestamo.Activo || p.Estado == EstadoPrestamo.Atrasado) &&
+                    if ((p.Estado == EstadoPrestamo.Activo || p.Estado == EstadoPrestamo.Renovado || p.Estado == EstadoPrestamo.Atrasado) && // <-- Añadir Renovado y Atrasado
                         DateTime.Now > p.FechaDevolucionEsperada)
                     {
                         multaActual = await CalcularMulta(p.FechaDevolucionEsperada);
-                        // Actualizar en BD si cambió
-                        if (p.MontoMulta != multaActual)
+
+                        // Actualizar en BD si cambió la multa o si el estado es Activo/Renovado y debe ser Atrasado
+                        if (p.MontoMulta != multaActual || p.Estado != EstadoPrestamo.Atrasado)
                         {
                             p.MontoMulta = multaActual;
                             p.Estado = EstadoPrestamo.Atrasado;
@@ -304,7 +304,7 @@ namespace BlazorCTH.Server.Controllers
                         FechaDevolucionEsperada = p.FechaDevolucionEsperada,
                         FechaDevolucionReal = p.FechaDevolucionReal,
                         Estado = p.Estado.ToString(),
-                        DiasRestantes = (p.FechaDevolucionEsperada - DateTime.Now).Days,
+                        DiasRestantes = (int)Math.Ceiling((p.FechaDevolucionEsperada - DateTime.Now).TotalDays),
                         MontoMulta = multaActual,
                         MultaPagada = p.MultaPagada,
                         PuedeRenovar = p.Estado == EstadoPrestamo.Activo &&
@@ -312,7 +312,7 @@ namespace BlazorCTH.Server.Controllers
                     });
                 }
 
-                await _db.SaveChangesAsync(); // Guardar cambios de multas actualizadas
+                await _db.SaveChangesAsync(); 
 
                 return Ok(prestamosDto);
             }
@@ -340,15 +340,16 @@ namespace BlazorCTH.Server.Controllers
                 {
                     // Calcular multa en tiempo real si está atrasado
                     decimal? multaActual = p.MontoMulta;
-                    if ((p.Estado == EstadoPrestamo.Activo || p.Estado == EstadoPrestamo.Atrasado) &&
+                    if ((p.Estado == EstadoPrestamo.Activo || p.Estado == EstadoPrestamo.Renovado || p.Estado == EstadoPrestamo.Atrasado) && // <-- Añadir Renovado y Atrasado
                         DateTime.Now > p.FechaDevolucionEsperada)
                     {
                         multaActual = await CalcularMulta(p.FechaDevolucionEsperada);
-                        // Actualizar en BD si cambió
-                        if (p.MontoMulta != multaActual)
+
+                        // Actualizar en BD si cambió la multa o si el estado es Activo/Renovado y debe ser Atrasado
+                        if (p.MontoMulta != multaActual || p.Estado != EstadoPrestamo.Atrasado)
                         {
                             p.MontoMulta = multaActual;
-                            p.Estado = EstadoPrestamo.Atrasado;
+                            p.Estado = EstadoPrestamo.Atrasado; 
                         }
                     }
 
@@ -364,13 +365,13 @@ namespace BlazorCTH.Server.Controllers
                         FechaDevolucionEsperada = p.FechaDevolucionEsperada,
                         FechaDevolucionReal = p.FechaDevolucionReal,
                         Estado = p.Estado.ToString(),
-                        DiasRestantes = (p.FechaDevolucionEsperada - DateTime.Now).Days,
+                        DiasRestantes = (int)Math.Ceiling((p.FechaDevolucionEsperada - DateTime.Now).TotalDays),
                         MontoMulta = multaActual,
                         MultaPagada = p.MultaPagada
                     });
                 }
 
-                await _db.SaveChangesAsync(); // Guardar cambios de multas actualizadas
+                await _db.SaveChangesAsync(); 
 
                 return Ok(prestamosDto);
             }
@@ -379,8 +380,6 @@ namespace BlazorCTH.Server.Controllers
                 return StatusCode(500, $"Error al obtener préstamos: {ex.Message}");
             }
         }
-
-        // Actualizar estados (tarea programada que debería ejecutarse diariamente)
         [HttpPost("ActualizarEstados")]
         public async Task<ActionResult> ActualizarEstadosPrestamos()
         {
@@ -388,7 +387,7 @@ namespace BlazorCTH.Server.Controllers
             {
                 var prestamosActivos = await _db.Prestamos
                     .Where(p => (p.Estado == EstadoPrestamo.Activo || p.Estado == EstadoPrestamo.Renovado) &&
-                               p.FechaDevolucionEsperada < DateTime.Now)
+                      p.FechaDevolucionEsperada < DateTime.Now)
                     .ToListAsync();
 
                 foreach (var prestamo in prestamosActivos)

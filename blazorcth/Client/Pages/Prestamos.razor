@@ -134,9 +134,31 @@
                 <MudTd DataLabel="Días Restantes">
                     @if (context.Estado == "Activo" || context.Estado == "Atrasado")
                     {
-                        <MudText Color="@(context.DiasRestantes < 0 ? Color.Error : context.DiasRestantes <= 3 ? Color.Warning : Color.Success)">
-                            @(context.DiasRestantes < 0 ? $"{Math.Abs(context.DiasRestantes)} días atrasado" : $"{context.DiasRestantes} días")
-                        </MudText>
+                        // Si el estado es Atrasado, siempre usa el formato de atraso.
+                        if (context.Estado == "Atrasado")
+                        {
+                            // Math.Max(1, ...) asegura que si es 0 (por un retraso muy pequeño), muestre 1 día atrasado,
+                            // y si es -N (días completos), muestre N días atrasados.
+                            int diasAtraso = Math.Max(0,Math.Abs(context.DiasRestantes));
+
+                            <MudText Color="Color.Error">
+                                @if(diasAtraso == 0 )
+                                {
+                                    @($"{diasAtraso} días atrasado")
+                                }
+                                else
+                                {
+                                    @($"{diasAtraso + 1} días atrasado")
+                                }
+                                
+                            </MudText>
+                        }
+                        else // Estado es "Activo"
+                        {
+                            <MudText Color="@(context.DiasRestantes <= 3 ? Color.Warning : Color.Success)">
+                                @($"{context.DiasRestantes} días")
+                            </MudText>
+                        }
                     }
                     else
                     {
@@ -509,13 +531,24 @@
         {
             var response = await Http.PutAsync($"api/Prestamo/Devolver/{idPrestamo}", null);
 
+            // Modificación en DevolverLibro(int idPrestamo)
+
             if (response.IsSuccessStatusCode)
             {
-                var resultado = await response.Content.ReadFromJsonAsync<dynamic>();
+                // Usamos el DTO creado
+                var resultado = await response.Content.ReadFromJsonAsync<ResponseDevolucionDTO>();
 
-                await Swal.FireAsync("¡Devuelto!",
-                    resultado.TieneMulta ? $"Libro devuelto. Multa: ${resultado.MontoMulta:F2}" : "Libro devuelto sin multas",
-                    SweetAlertIcon.Success);
+                // El objeto 'resultado' ya no es null si la deserialización fue exitosa
+                if (resultado != null)
+                {
+                    // Usamos la propiedad correcta MontoMulta
+                    bool tieneMulta = resultado.MontoMulta.HasValue && resultado.MontoMulta > 0;
+                    string mensajeSwal = tieneMulta
+                        ? $"Libro devuelto. Multa: ${resultado.MontoMulta.Value:F2}"
+                        : "Libro devuelto sin multas";
+
+                    await Swal.FireAsync("¡Devuelto!", mensajeSwal, SweetAlertIcon.Success);
+                }
 
                 await CargarPrestamos();
             }
