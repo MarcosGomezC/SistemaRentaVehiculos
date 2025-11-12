@@ -132,14 +132,27 @@ namespace BlazorCTH.Server.Controllers
                 if (prestamo == null)
                     return NotFound("Préstamo no encontrado");
 
-                if (prestamo.Estado != EstadoPrestamo.Activo)
+                if (prestamo.Estado == EstadoPrestamo.Devuelto)
                     return BadRequest("Este préstamo ya fue devuelto");
+
+                // NUEVO: Si está atrasado, verificar que la multa esté pagada
+                if (prestamo.Estado == EstadoPrestamo.Atrasado)
+                {
+                    // Calcular multa actualizada
+                    var multaActual = await CalcularMulta(prestamo.FechaDevolucionEsperada);
+                    prestamo.MontoMulta = multaActual;
+
+                    if (!prestamo.MultaPagada && prestamo.MontoMulta > 0)
+                    {
+                        return BadRequest($"Debe pagar la multa de ${prestamo.MontoMulta:F2} antes de devolver el libro");
+                    }
+                }
 
                 prestamo.FechaDevolucionReal = DateTime.Now;
                 prestamo.Estado = EstadoPrestamo.Devuelto;
 
-                // Calcular multa si hay retraso
-                if (DateTime.Now > prestamo.FechaDevolucionEsperada)
+                // Si no tenía multa y se devuelve tarde, calcularla
+                if (DateTime.Now > prestamo.FechaDevolucionEsperada && prestamo.MontoMulta == null)
                 {
                     prestamo.MontoMulta = await CalcularMulta(prestamo.FechaDevolucionEsperada);
                 }
@@ -150,8 +163,8 @@ namespace BlazorCTH.Server.Controllers
 
                 if (inventario != null)
                 {
-                    inventario.CopiasDisponibles++;
                     inventario.CopiasEnPrestamo--;
+                    inventario.CopiasDisponibles = inventario.CopiasTotales - inventario.CopiasEnPrestamo - inventario.CopiasReservadas;
                 }
 
                 await _db.SaveChangesAsync();
@@ -163,7 +176,8 @@ namespace BlazorCTH.Server.Controllers
                 {
                     Mensaje = "Libro devuelto exitosamente",
                     MontoMulta = prestamo.MontoMulta,
-                    TieneMulta = prestamo.MontoMulta > 0
+                    TieneMulta = prestamo.MontoMulta > 0,
+                    MultaPagada = prestamo.MultaPagada
                 });
             }
             catch (Exception ex)
@@ -258,7 +272,27 @@ namespace BlazorCTH.Server.Controllers
                     .Include(p => p.Libro)
                     .Include(p => p.Usuario)
                     .OrderByDescending(p => p.FechaPrestamo)
-                    .Select(p => new Prestamo_DTO
+                    .ToListAsync();
+
+                var prestamosDto = new List<Prestamo_DTO>();
+
+                foreach (var p in prestamos)
+                {
+                    // Calcular multa en tiempo real si está atrasado
+                    decimal? multaActual = p.MontoMulta;
+                    if ((p.Estado == EstadoPrestamo.Activo || p.Estado == EstadoPrestamo.Atrasado) &&
+                        DateTime.Now > p.FechaDevolucionEsperada)
+                    {
+                        multaActual = await CalcularMulta(p.FechaDevolucionEsperada);
+                        // Actualizar en BD si cambió
+                        if (p.MontoMulta != multaActual)
+                        {
+                            p.MontoMulta = multaActual;
+                            p.Estado = EstadoPrestamo.Atrasado;
+                        }
+                    }
+
+                    prestamosDto.Add(new Prestamo_DTO
                     {
                         Id = p.Id,
                         IdUsuario = p.IdUsuario,
@@ -271,14 +305,16 @@ namespace BlazorCTH.Server.Controllers
                         FechaDevolucionReal = p.FechaDevolucionReal,
                         Estado = p.Estado.ToString(),
                         DiasRestantes = (p.FechaDevolucionEsperada - DateTime.Now).Days,
-                        MontoMulta = p.MontoMulta,
+                        MontoMulta = multaActual,
                         MultaPagada = p.MultaPagada,
                         PuedeRenovar = p.Estado == EstadoPrestamo.Activo &&
                                       !_db.Reservas.Any(r => r.IdLibro == p.IdLibro && r.Estado == EstadoReserva.EnCola)
-                    })
-                    .ToListAsync();
+                    });
+                }
 
-                return Ok(prestamos);
+                await _db.SaveChangesAsync(); // Guardar cambios de multas actualizadas
+
+                return Ok(prestamosDto);
             }
             catch (Exception ex)
             {
@@ -296,7 +332,27 @@ namespace BlazorCTH.Server.Controllers
                     .Include(p => p.Libro)
                     .Include(p => p.Usuario)
                     .OrderByDescending(p => p.FechaPrestamo)
-                    .Select(p => new Prestamo_DTO
+                    .ToListAsync();
+
+                var prestamosDto = new List<Prestamo_DTO>();
+
+                foreach (var p in prestamos)
+                {
+                    // Calcular multa en tiempo real si está atrasado
+                    decimal? multaActual = p.MontoMulta;
+                    if ((p.Estado == EstadoPrestamo.Activo || p.Estado == EstadoPrestamo.Atrasado) &&
+                        DateTime.Now > p.FechaDevolucionEsperada)
+                    {
+                        multaActual = await CalcularMulta(p.FechaDevolucionEsperada);
+                        // Actualizar en BD si cambió
+                        if (p.MontoMulta != multaActual)
+                        {
+                            p.MontoMulta = multaActual;
+                            p.Estado = EstadoPrestamo.Atrasado;
+                        }
+                    }
+
+                    prestamosDto.Add(new Prestamo_DTO
                     {
                         Id = p.Id,
                         IdUsuario = p.IdUsuario,
@@ -309,12 +365,14 @@ namespace BlazorCTH.Server.Controllers
                         FechaDevolucionReal = p.FechaDevolucionReal,
                         Estado = p.Estado.ToString(),
                         DiasRestantes = (p.FechaDevolucionEsperada - DateTime.Now).Days,
-                        MontoMulta = p.MontoMulta,
+                        MontoMulta = multaActual,
                         MultaPagada = p.MultaPagada
-                    })
-                    .ToListAsync();
+                    });
+                }
 
-                return Ok(prestamos);
+                await _db.SaveChangesAsync(); // Guardar cambios de multas actualizadas
+
+                return Ok(prestamosDto);
             }
             catch (Exception ex)
             {
@@ -329,13 +387,14 @@ namespace BlazorCTH.Server.Controllers
             try
             {
                 var prestamosActivos = await _db.Prestamos
-                    .Where(p => p.Estado == EstadoPrestamo.Activo &&
+                    .Where(p => (p.Estado == EstadoPrestamo.Activo || p.Estado == EstadoPrestamo.Renovado) &&
                                p.FechaDevolucionEsperada < DateTime.Now)
                     .ToListAsync();
 
                 foreach (var prestamo in prestamosActivos)
                 {
                     prestamo.Estado = EstadoPrestamo.Atrasado;
+                    // IMPORTANTE: Calcular y GUARDAR la multa
                     prestamo.MontoMulta = await CalcularMulta(prestamo.FechaDevolucionEsperada);
                 }
 

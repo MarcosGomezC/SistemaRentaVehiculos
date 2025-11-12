@@ -167,7 +167,30 @@
                 </MudTd>
                 <MudTd DataLabel="Acciones">
                     <MudButtonGroup Variant="Variant.Outlined" Size="Size.Small">
-                        @if (context.Estado == "Activo" || context.Estado == "Atrasado")
+                        @* Si está ATRASADO: Primero pagar, luego devolver *@
+                        @if (context.Estado == "Atrasado")
+                        {
+                            @if (context.MontoMulta.HasValue && context.MontoMulta > 0 && !context.MultaPagada)
+                            {
+                                <MudIconButton Icon="@Icons.Material.Filled.Payment"
+                                               Color="Color.Error"
+                                               Size="Size.Small"
+                                               Title="Pagar Multa (Requerido)"
+                                               OnClick="@(() => PagarMulta(context.Id))" />
+                            }
+
+                            @if (context.MultaPagada || context.MontoMulta == 0)
+                            {
+                                <MudIconButton Icon="@Icons.Material.Filled.AssignmentReturn"
+                                               Color="Color.Success"
+                                               Size="Size.Small"
+                                               Title="Devolver"
+                                               OnClick="@(() => DevolverLibro(context.Id))" />
+                            }
+                        }
+
+                        @* Si está ACTIVO: Puede devolver o renovar *@
+                        @if (context.Estado == "Activo")
                         {
                             <MudIconButton Icon="@Icons.Material.Filled.AssignmentReturn"
                                            Color="Color.Success"
@@ -175,7 +198,7 @@
                                            Title="Devolver"
                                            OnClick="@(() => DevolverLibro(context.Id))" />
 
-                            @if (context.PuedeRenovar && context.Estado != "Atrasado")
+                            @if (context.PuedeRenovar)
                             {
                                 <MudIconButton Icon="@Icons.Material.Filled.Autorenew"
                                                Color="Color.Info"
@@ -185,7 +208,7 @@
                             }
                         }
 
-                        @* Solo permitir pagar multa si el libro YA fue devuelto *@
+                        @* Si está DEVUELTO con multa pendiente *@
                         @if (context.Estado == "Devuelto" && context.MontoMulta.HasValue && context.MontoMulta > 0 && !context.MultaPagada)
                         {
                             <MudIconButton Icon="@Icons.Material.Filled.Payment"
@@ -499,7 +522,21 @@
             else
             {
                 var error = await response.Content.ReadAsStringAsync();
-                await Swal.FireAsync("Error", error, SweetAlertIcon.Error);
+
+                // Si el error es sobre multa pendiente, mostrar mensaje especial
+                if (error.Contains("multa") || error.Contains("Debe pagar"))
+                {
+                    await Swal.FireAsync(new SweetAlertOptions
+                    {
+                        Title = "Multa Pendiente",
+                        Html = $"{error}<br/><br/><strong>Por favor, pague la multa primero y luego devuelva el libro.</strong>",
+                        Icon = SweetAlertIcon.Warning
+                    });
+                }
+                else
+                {
+                    await Swal.FireAsync("Error", error, SweetAlertIcon.Error);
+                }
             }
         }
         catch (Exception ex)
