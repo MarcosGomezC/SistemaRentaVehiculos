@@ -1,6 +1,7 @@
 ﻿@page "/Prestamos"
 @using BlazorCTH.Shared.DTOS
 @using BlazorCTH.Client.Services
+@using System.Text.Json
 @inject HttpClient Http
 @inject NavigationManager navegar
 @inject IAuthService AuthService
@@ -96,6 +97,7 @@
                 <MudTh>Fecha Devolución</MudTh>
                 <MudTh>Estado</MudTh>
                 <MudTh>Días Restantes</MudTh>
+                <MudTh>Renovaciones</MudTh>
                 <MudTh>Multa</MudTh>
                 <MudTh>Acciones</MudTh>
             </HeaderContent>
@@ -139,18 +141,18 @@
                         {
                             // Math.Max(1, ...) asegura que si es 0 (por un retraso muy pequeño), muestre 1 día atrasado,
                             // y si es -N (días completos), muestre N días atrasados.
-                            int diasAtraso = Math.Max(0,Math.Abs(context.DiasRestantes));
+                            int diasAtraso = Math.Max(0, Math.Abs(context.DiasRestantes));
 
                             <MudText Color="Color.Error">
-                                @if(diasAtraso == 0 )
+                                @if (diasAtraso == 0)
                                 {
-                                    @($"{diasAtraso} días atrasado")
+                                    @($"Atrasado")
                                 }
                                 else
                                 {
                                     @($"{diasAtraso + 1} días atrasado")
                                 }
-                                
+
                             </MudText>
                         }
                         else // Estado es "Activo"
@@ -159,6 +161,27 @@
                                 @($"{context.DiasRestantes} días")
                             </MudText>
                         }
+                    }
+                    else
+                    {
+                        <MudText>-</MudText>
+                    }
+                </MudTd>
+                <MudTd DataLabel="Renovaciones">
+                    @if (context.NumeroRenovaciones > 0 || context.Estado == "Activo")
+                    {
+                        <div>
+                            <MudChip T="string" Size="Size.Small"
+                                     Color="@(context.NumeroRenovaciones >= context.MaxRenovacionesPermitidas ? Color.Warning : Color.Info)">
+                                @context.NumeroRenovaciones/@context.MaxRenovacionesPermitidas
+                            </MudChip>
+                            @if (!string.IsNullOrEmpty(context.MotivoNoRenovable))
+                            {
+                                <MudTooltip Text="@context.MotivoNoRenovable">
+                                    <MudIcon Icon="@Icons.Material.Filled.Info" Size="Size.Small" Color="Color.Secondary" />
+                                </MudTooltip>
+                            }
+                        </div>
                     }
                     else
                     {
@@ -222,11 +245,21 @@
 
                             @if (context.PuedeRenovar)
                             {
-                                <MudIconButton Icon="@Icons.Material.Filled.Autorenew"
-                                               Color="Color.Info"
-                                               Size="Size.Small"
-                                               Title="Renovar"
-                                               OnClick="@(() => RenovarPrestamo(context.Id))" />
+                                <MudTooltip Text="@($"Renovar prestamo ({context.NumeroRenovaciones + 1}/{context.MaxRenovacionesPermitidas})")">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Autorenew"
+                                                   Color="Color.Info"
+                                                   Size="Size.Small"
+                                                   OnClick="@(() => RenovarPrestamo(context.Id))" />
+                                </MudTooltip>
+                            }
+                            else if (!string.IsNullOrEmpty(context.MotivoNoRenovable))
+                            {
+                                <MudTooltip Text="@($"No se puede renovar: {context.MotivoNoRenovable}")">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Autorenew"
+                                                   Color="Color.Default"
+                                                   Size="Size.Small"
+                                                   Disabled="true" />
+                                </MudTooltip>
                             }
                         }
 
@@ -531,25 +564,24 @@
         {
             var response = await Http.PutAsync($"api/Prestamo/Devolver/{idPrestamo}", null);
 
-            // Modificación en DevolverLibro(int idPrestamo)
-
             if (response.IsSuccessStatusCode)
             {
-                // Usamos el DTO creado
-                var resultado = await response.Content.ReadFromJsonAsync<ResponseDevolucionDTO>();
+                
+                var resultado = await response.Content.ReadFromJsonAsync<ResultadoDevolucionDTO>();
+                
 
-                // El objeto 'resultado' ya no es null si la deserialización fue exitosa
                 if (resultado != null)
                 {
-                    // Usamos la propiedad correcta MontoMulta
-                    bool tieneMulta = resultado.MontoMulta.HasValue && resultado.MontoMulta > 0;
-                    string mensajeSwal = tieneMulta
-                        ? $"Libro devuelto. Multa: ${resultado.MontoMulta.Value:F2}"
-                        : "Libro devuelto sin multas";
+                    string mensaje = resultado.TieneMulta
+                        ? (resultado.MultaPagada
+                            ? $"Libro devuelto. Multa de ${resultado.MontoMulta:F2} ya fue pagada."
+                            : $"Libro devuelto. Multa pendiente: ${resultado.MontoMulta:F2}")
+                        : "Libro devuelto exitosamente";
 
-                    await Swal.FireAsync("¡Devuelto!", mensajeSwal, SweetAlertIcon.Success);
+                    await Swal.FireAsync("¡Devuelto!", mensaje, SweetAlertIcon.Success);
                 }
-
+                  
+                
                 await CargarPrestamos();
             }
             else
@@ -580,10 +612,15 @@
 
     private async Task RenovarPrestamo(int idPrestamo)
     {
+        var prestamo = prestamos.FirstOrDefault(p => p.Id == idPrestamo);
+        if (prestamo == null) return;
+
         var confirmacion = await Swal.FireAsync(new SweetAlertOptions
         {
             Title = "¿Renovar préstamo?",
-            Text = "Se extenderá el plazo de devolución",
+            Html = $"Se extenderá el plazo de devolución .<br/><br/>" +
+                   $"<strong>Renovación:</strong> {prestamo.NumeroRenovaciones + 1}/{prestamo.MaxRenovacionesPermitidas}<br/>" +
+                   $"<strong>Nueva fecha:</strong> {prestamo.FechaDevolucionEsperada:dd/MM/yyyy}",
             Icon = SweetAlertIcon.Question,
             ShowCancelButton = true,
             ConfirmButtonText = "Sí, renovar",
@@ -598,13 +635,36 @@
 
             if (response.IsSuccessStatusCode)
             {
-                await Swal.FireAsync("¡Renovado!", "Préstamo renovado exitosamente", SweetAlertIcon.Success);
+                var resultado = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+                if (resultado.TryGetProperty("NuevaFechaDevolucion", out var nuevaFecha) &&
+                    resultado.TryGetProperty("NumeroRenovacion", out var numRenov) &&
+                    resultado.TryGetProperty("RenovacionesRestantes", out var restantes))
+                {
+                    string mensaje = $"Préstamo renovado exitosamente<br/><br/>" +
+                                     $"<strong>Nueva fecha de devolución:</strong> {DateTime.Parse(nuevaFecha.GetString()):dd/MM/yyyy}<br/>" +
+                                     $"<strong>Renovaciones:</strong> {numRenov.GetInt32()}/{numRenov.GetInt32() + restantes.GetInt32()}<br/>" +
+                                     $"<strong>Renovaciones restantes:</strong> {restantes.GetInt32()}";
+
+                    await Swal.FireAsync(new SweetAlertOptions
+                    {
+                        Title = "¡Renovado!",
+                        Html = mensaje,
+                        Icon = SweetAlertIcon.Success
+                    });
+                }
+                else
+                {
+                    await Swal.FireAsync("¡Renovado!", "Préstamo renovado correctamente.", SweetAlertIcon.Success);
+                }
+
                 await CargarPrestamos();
             }
+
             else
             {
                 var error = await response.Content.ReadAsStringAsync();
-                await Swal.FireAsync("Error", error, SweetAlertIcon.Error);
+                await Swal.FireAsync("No se puede renovar", error, SweetAlertIcon.Warning);
             }
         }
         catch (Exception ex)

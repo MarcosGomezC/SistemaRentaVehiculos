@@ -11,6 +11,7 @@
         public EstadoPrestamo Estado { get; set; }
         public decimal? MontoMulta { get; set; }
         public bool MultaPagada { get; set; }
+        public int NumeroRenovaciones { get; set; } = 0;
 
         // Navegación
         public Usuario Usuario { get; set; }

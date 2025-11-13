@@ -25,16 +25,18 @@ namespace BlazorCTH.Server.Controllers
         }
 
         // Calcular multa por días de retraso
+        // Calcular multa por días de retraso
         private async Task<decimal> CalcularMulta(DateTime fechaDevolucionEsperada)
         {
             var config = await ObtenerConfiguracion();
- 
+
             if (DateTime.Now <= fechaDevolucionEsperada) return 0;
-            var diferencia = DateTime.Now.Subtract(fechaDevolucionEsperada);       
+            var diferencia = DateTime.Now.Subtract(fechaDevolucionEsperada);
             var diasRetraso = (int)Math.Ceiling(diferencia.TotalDays);
 
             return diasRetraso * config.MultaPorDia;
         }
+
 
         // Crear nuevo préstamo
         [HttpPost("Crear")]
@@ -109,7 +111,7 @@ namespace BlazorCTH.Server.Controllers
                     FechaPrestamo = prestamo.FechaPrestamo,
                     FechaDevolucionEsperada = prestamo.FechaDevolucionEsperada,
                     Estado = prestamo.Estado.ToString(),
-                    DiasRestantes = (int)Math.Ceiling((prestamo.FechaDevolucionEsperada - DateTime.Now).TotalDays)
+                    DiasRestantes = (prestamo.FechaDevolucionEsperada - DateTime.Now).Days
                 };
 
                 return Ok(prestamoDto);
@@ -176,7 +178,9 @@ namespace BlazorCTH.Server.Controllers
                 return Ok(new
                 {
                     Mensaje = "Libro devuelto exitosamente",
-                    MontoMulta = prestamo.MontoMulta
+                    MontoMulta = prestamo.MontoMulta,
+                    TieneMulta = prestamo.MontoMulta > 0,
+                    MultaPagada = prestamo.MultaPagada
                 });
             }
             catch (Exception ex)
@@ -197,29 +201,42 @@ namespace BlazorCTH.Server.Controllers
                 if (prestamo == null)
                     return NotFound("Préstamo no encontrado");
 
+                // Solo se pueden renovar préstamos activos
                 if (prestamo.Estado != EstadoPrestamo.Activo)
-                    return BadRequest("Solo se pueden renovar préstamos activos");
+                    return BadRequest("Solo se pueden renovar préstamos activos. Si está atrasado, debe devolverlo primero.");
+
+                // Verificar límite de renovaciones
+                if (prestamo.NumeroRenovaciones >= config.MaxRenovaciones)
+                    return BadRequest($"Ya se alcanzó el límite de {config.MaxRenovaciones} renovaciones para este préstamo");
 
                 // Verificar si hay reservas pendientes
                 var hayReservas = await _db.Reservas
                     .AnyAsync(r => r.IdLibro == prestamo.IdLibro && r.Estado == EstadoReserva.EnCola);
 
                 if (hayReservas)
-                    return BadRequest("No se puede renovar, hay usuarios esperando este libro");
+                    return BadRequest("No se puede renovar porque hay usuarios en cola esperando este libro");
 
-                // Verificar límite de renovaciones (simplificado, en producción guardarías el contador)
-                if (prestamo.Estado == EstadoPrestamo.Renovado)
-                    return BadRequest("Ya se alcanzó el límite de renovaciones");
+                // Verificar que no esté muy cerca de la fecha de vencimiento (opcional)
+                var diasRestantes = (prestamo.FechaDevolucionEsperada - DateTime.Now).Days;
+                if (diasRestantes < 0)
+                    return BadRequest("No se puede renovar un préstamo vencido. Debe devolverlo primero.");
 
-                prestamo.FechaDevolucionEsperada = prestamo.FechaDevolucionEsperada.AddDays(config.DiasPrestamo);
-                prestamo.Estado = EstadoPrestamo.Renovado;
+                // Renovar: extender la fecha
+                var diasARenovar = config.DiasPrestamo;
+                prestamo.FechaDevolucionEsperada = prestamo.FechaDevolucionEsperada.AddDays(diasARenovar);
+                prestamo.NumeroRenovaciones++;
+
+                // Mantener estado Activo (no cambiar a Renovado para facilitar lógica)
+                // Solo incrementar el contador
 
                 await _db.SaveChangesAsync();
 
                 return Ok(new
                 {
                     Mensaje = "Préstamo renovado exitosamente",
-                    NuevaFechaDevolucion = prestamo.FechaDevolucionEsperada
+                    NuevaFechaDevolucion = prestamo.FechaDevolucionEsperada,
+                    NumeroRenovacion = prestamo.NumeroRenovaciones,
+                    RenovacionesRestantes = config.MaxRenovaciones - prestamo.NumeroRenovaciones
                 });
             }
             catch (Exception ex)
@@ -266,6 +283,7 @@ namespace BlazorCTH.Server.Controllers
         {
             try
             {
+                var config = await ObtenerConfiguracion();
                 var prestamos = await _db.Prestamos
                     .Where(p => p.IdUsuario == idUsuario)
                     .Include(p => p.Libro)
@@ -280,16 +298,42 @@ namespace BlazorCTH.Server.Controllers
                     // Calcular multa en tiempo real si está atrasado
                     decimal? multaActual = p.MontoMulta;
                     if ((p.Estado == EstadoPrestamo.Activo || p.Estado == EstadoPrestamo.Renovado || p.Estado == EstadoPrestamo.Atrasado) && // <-- Añadir Renovado y Atrasado
-                        DateTime.Now > p.FechaDevolucionEsperada)
+    DateTime.Now > p.FechaDevolucionEsperada)
                     {
                         multaActual = await CalcularMulta(p.FechaDevolucionEsperada);
-
-                        // Actualizar en BD si cambió la multa o si el estado es Activo/Renovado y debe ser Atrasado
-                        if (p.MontoMulta != multaActual || p.Estado != EstadoPrestamo.Atrasado)
+                        if (p.MontoMulta != multaActual)
                         {
                             p.MontoMulta = multaActual;
                             p.Estado = EstadoPrestamo.Atrasado;
                         }
+                    }
+
+                    // Determinar si puede renovar y por qué
+                    bool puedeRenovar = false;
+                    string motivoNoRenovable = "";
+
+                    if (p.Estado == EstadoPrestamo.Activo)
+                    {
+                        if (p.NumeroRenovaciones >= config.MaxRenovaciones)
+                        {
+                            motivoNoRenovable = $"Límite de renovaciones alcanzado ({config.MaxRenovaciones})";
+                        }
+                        else if (await _db.Reservas.AnyAsync(r => r.IdLibro == p.IdLibro && r.Estado == EstadoReserva.EnCola))
+                        {
+                            motivoNoRenovable = "Hay usuarios en cola esperando";
+                        }
+                        else
+                        {
+                            puedeRenovar = true;
+                        }
+                    }
+                    else if (p.Estado == EstadoPrestamo.Atrasado)
+                    {
+                        motivoNoRenovable = "El préstamo está atrasado";
+                    }
+                    else if (p.Estado == EstadoPrestamo.Devuelto)
+                    {
+                        motivoNoRenovable = "El libro ya fue devuelto";
                     }
 
                     prestamosDto.Add(new Prestamo_DTO
@@ -304,15 +348,17 @@ namespace BlazorCTH.Server.Controllers
                         FechaDevolucionEsperada = p.FechaDevolucionEsperada,
                         FechaDevolucionReal = p.FechaDevolucionReal,
                         Estado = p.Estado.ToString(),
-                        DiasRestantes = (int)Math.Ceiling((p.FechaDevolucionEsperada - DateTime.Now).TotalDays),
+                        DiasRestantes = (p.FechaDevolucionEsperada - DateTime.Now).Days,
                         MontoMulta = multaActual,
                         MultaPagada = p.MultaPagada,
-                        PuedeRenovar = p.Estado == EstadoPrestamo.Activo &&
-                                      !_db.Reservas.Any(r => r.IdLibro == p.IdLibro && r.Estado == EstadoReserva.EnCola)
+                        NumeroRenovaciones = p.NumeroRenovaciones,
+                        MaxRenovacionesPermitidas = config.MaxRenovaciones,
+                        PuedeRenovar = puedeRenovar,
+                        MotivoNoRenovable = motivoNoRenovable
                     });
                 }
 
-                await _db.SaveChangesAsync(); 
+                await _db.SaveChangesAsync();
 
                 return Ok(prestamosDto);
             }
@@ -328,6 +374,7 @@ namespace BlazorCTH.Server.Controllers
         {
             try
             {
+                var config = await ObtenerConfiguracion();
                 var prestamos = await _db.Prestamos
                     .Include(p => p.Libro)
                     .Include(p => p.Usuario)
@@ -341,16 +388,38 @@ namespace BlazorCTH.Server.Controllers
                     // Calcular multa en tiempo real si está atrasado
                     decimal? multaActual = p.MontoMulta;
                     if ((p.Estado == EstadoPrestamo.Activo || p.Estado == EstadoPrestamo.Renovado || p.Estado == EstadoPrestamo.Atrasado) && // <-- Añadir Renovado y Atrasado
-                        DateTime.Now > p.FechaDevolucionEsperada)
+    DateTime.Now > p.FechaDevolucionEsperada)
                     {
                         multaActual = await CalcularMulta(p.FechaDevolucionEsperada);
-
-                        // Actualizar en BD si cambió la multa o si el estado es Activo/Renovado y debe ser Atrasado
-                        if (p.MontoMulta != multaActual || p.Estado != EstadoPrestamo.Atrasado)
+                        if (p.MontoMulta != multaActual)
                         {
                             p.MontoMulta = multaActual;
-                            p.Estado = EstadoPrestamo.Atrasado; 
+                            p.Estado = EstadoPrestamo.Atrasado;
                         }
+                    }
+
+                    // Determinar si puede renovar
+                    bool puedeRenovar = false;
+                    string motivoNoRenovable = "";
+
+                    if (p.Estado == EstadoPrestamo.Activo)
+                    {
+                        if (p.NumeroRenovaciones >= config.MaxRenovaciones)
+                        {
+                            motivoNoRenovable = $"Límite alcanzado ({p.NumeroRenovaciones}/{config.MaxRenovaciones})";
+                        }
+                        else if (await _db.Reservas.AnyAsync(r => r.IdLibro == p.IdLibro && r.Estado == EstadoReserva.EnCola))
+                        {
+                            motivoNoRenovable = "Cola de espera";
+                        }
+                        else
+                        {
+                            puedeRenovar = true;
+                        }
+                    }
+                    else if (p.Estado == EstadoPrestamo.Atrasado)
+                    {
+                        motivoNoRenovable = "Atrasado";
                     }
 
                     prestamosDto.Add(new Prestamo_DTO
@@ -365,13 +434,17 @@ namespace BlazorCTH.Server.Controllers
                         FechaDevolucionEsperada = p.FechaDevolucionEsperada,
                         FechaDevolucionReal = p.FechaDevolucionReal,
                         Estado = p.Estado.ToString(),
-                        DiasRestantes = (int)Math.Ceiling((p.FechaDevolucionEsperada - DateTime.Now).TotalDays),
+                        DiasRestantes = (p.FechaDevolucionEsperada - DateTime.Now).Days,
                         MontoMulta = multaActual,
-                        MultaPagada = p.MultaPagada
+                        MultaPagada = p.MultaPagada,
+                        NumeroRenovaciones = p.NumeroRenovaciones,
+                        MaxRenovacionesPermitidas = config.MaxRenovaciones,
+                        PuedeRenovar = puedeRenovar,
+                        MotivoNoRenovable = motivoNoRenovable
                     });
                 }
 
-                await _db.SaveChangesAsync(); 
+                await _db.SaveChangesAsync();
 
                 return Ok(prestamosDto);
             }
@@ -380,6 +453,8 @@ namespace BlazorCTH.Server.Controllers
                 return StatusCode(500, $"Error al obtener préstamos: {ex.Message}");
             }
         }
+
+        // Actualizar estados (tarea programada que debería ejecutarse diariamente)
         [HttpPost("ActualizarEstados")]
         public async Task<ActionResult> ActualizarEstadosPrestamos()
         {
@@ -387,7 +462,7 @@ namespace BlazorCTH.Server.Controllers
             {
                 var prestamosActivos = await _db.Prestamos
                     .Where(p => (p.Estado == EstadoPrestamo.Activo || p.Estado == EstadoPrestamo.Renovado) &&
-                      p.FechaDevolucionEsperada < DateTime.Now)
+                               p.FechaDevolucionEsperada < DateTime.Now)
                     .ToListAsync();
 
                 foreach (var prestamo in prestamosActivos)
