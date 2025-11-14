@@ -1,3 +1,4 @@
+using BlazorCTH.Server.Services;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using server.DAL;
@@ -14,7 +15,8 @@ builder.Services.AddDbContext<Contexto>(opt =>
 
 // Registrar el servicio de hash de contraseñas
 builder.Services.AddScoped<IPasswordHashService, PasswordHashService>();
-
+// NUEVO: Servicio de Email
+builder.Services.AddScoped<IEmailService, EmailService>();
 // Configurar CORS
 builder.Services.AddCors(options =>
 {

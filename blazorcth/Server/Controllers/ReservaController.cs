@@ -1,4 +1,5 @@
 ﻿using BlazorCTH.Server.Modelo;
+using BlazorCTH.Server.Services;
 using BlazorCTH.Shared.DTOS;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,10 +12,12 @@ namespace BlazorCTH.Server.Controllers
     public class ReservaController : ControllerBase
     {
         private readonly Contexto _db;
+        private readonly IEmailService _emailService;
 
-        public ReservaController(Contexto db)
+        public ReservaController(Contexto db, IEmailService emailService)
         {
             _db = db;
+            _emailService = emailService;
         }
 
         // Crear nueva reserva
@@ -91,6 +94,24 @@ namespace BlazorCTH.Server.Controllers
                 }
 
                 await _db.SaveChangesAsync();
+
+                // NUEVO: Enviar Notificación si la reserva se creó como Disponible
+                if (reserva.Estado == EstadoReserva.Disponible)
+                {
+                    try
+                    {
+                        await _emailService.EnviarNotificacionReservaDisponible(
+                            usuario.Email,
+                            usuario.NombreUsuario,
+                            libro.Nombre,
+                            reserva.FechaExpiracion
+                        );
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error al enviar email de reserva disponible (CrearReserva): {ex.Message}");
+                    }
+                }
 
                 var reservaDto = new Reserva_DTO
                 {
@@ -495,10 +516,11 @@ namespace BlazorCTH.Server.Controllers
         // Método auxiliar para procesar siguiente en cola
         private async Task ProcesarSiguienteEnCola(int idLibro)
         {
-            // CAMBIO: Primero verificamos si hay copias disponibles ANTES de procesar la cola
             var inventario = await _db.InventarioLibros.FirstOrDefaultAsync(i => i.IdLibro == idLibro);
+            var config = await _db.ConfiguracionBiblioteca.FirstOrDefaultAsync();
 
-            // Si no hay inventario o no hay copias disponibles, no hacemos nada.
+            // Si no hay inventario o no hay copias disponibles para asignar, salir.
+            // Esto es crucial para que solo se active si hay una copia libre (la que se devolvió).
             if (inventario == null || inventario.CopiasDisponibles <= 0)
             {
                 return;
@@ -511,20 +533,38 @@ namespace BlazorCTH.Server.Controllers
 
             if (siguienteReserva != null)
             {
-                var config = await _db.ConfiguracionBiblioteca.FirstOrDefaultAsync();
-
+                // 1. ACTUALIZAR ESTADO DE LA RESERVA
                 siguienteReserva.Estado = EstadoReserva.Disponible;
                 siguienteReserva.FechaExpiracion = DateTime.Now.AddDays(config?.DiasValidezReserva ?? 3);
-                siguienteReserva.PosicionCola = 0;
+                siguienteReserva.PosicionCola = 0; // Se sale de la cola activa
 
-                // Actualizar inventario
+                // 2. ¡ACTUALIZAR INVENTARIO! (La clave de la solución)
                 inventario.CopiasReservadas++;
-                // CAMBIO: Decrementar CopiasDisponibles
                 inventario.CopiasDisponibles--;
 
-                await _db.SaveChangesAsync();
+                await _db.SaveChangesAsync(); // Guardar los cambios de la reserva y el inventario.
 
-                // Actualizar posiciones de la cola restante
+                // 3. Enviar Notificación de Reserva Disponible (Lógica de Email)
+                try
+                {
+                    var usuario = await _db.Usuarios.FindAsync(siguienteReserva.IdUsuario);
+                    var libro = await _db.Libros.FindAsync(idLibro);
+                    if (usuario != null && libro != null)
+                    {
+                        await _emailService.EnviarNotificacionReservaDisponible(
+                            usuario.Email,
+                            usuario.NombreUsuario,
+                            libro.Nombre,
+                            siguienteReserva.FechaExpiracion
+                        );
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error al enviar email de reserva disponible (Procesar Siguiente): {ex.Message}");
+                }
+
+                // 4. Actualizar posiciones de la cola restante (opcional, pero buena práctica)
                 await ActualizarPosicionesCola(idLibro);
             }
         }

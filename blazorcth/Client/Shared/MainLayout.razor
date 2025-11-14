@@ -2,18 +2,24 @@
 @using BlazorCTH.Client.Services
 @inject IAuthService AuthService
 @inject NavigationManager Navigation
+@inject IThemeService ThemeService
 @implements IDisposable
 
 
-<MudThemeProvider />
+<MudThemeProvider Theme="CustomTheme" IsDarkMode="@ThemeService.IsDarkMode" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
 <MudLayout>
-    <MudAppBar Class=" indigo accent-4" Elevation="1">
-        <MudIconButton Icon="@Icons.Material.Filled.Menu" Class=" indigo accent-4" Edge="Edge.Start" OnClick="@ToggleDrawer" />
-        <MudText Typo="Typo.h5" Class=" indigo accent-4 ml-3">Biblioteca CTH</MudText>
+    <MudAppBar Elevation="1" Color="Color.Primary">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" Edge="Edge.Start" OnClick="@ToggleDrawer" Color="Color.Inherit" />
+        <MudText Typo="Typo.h5" Class="ml-3">Biblioteca CTH</MudText>
         <MudSpacer />
+
+        <MudIconButton Icon="@(ThemeService.IsDarkMode? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)"
+                       Color="Color.Inherit"
+                       Edge="Edge.False"
+                       OnClick="ThemeService.ToggleTheme" />
 
         @if (AuthService.EstaAutenticado)
         {
@@ -32,14 +38,21 @@
         }
     </MudAppBar>
 
-    <MudDrawer @bind-Open="@drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="2">
-        <MudNavMenu Class="indigo lighten-4">
+    @* Cambio importante: Usamos CustomTheme.Palette.DrawerBackground. 
+       Ya no necesitamos pasar el color en línea si usamos el tema.
+       Si quieres mantener el estilo en línea para una transición más rápida, el código sería: *@
+    <MudDrawer @bind-Open="@drawerOpen"
+               ClipMode="DrawerClipMode.Always"
+               Elevation="2">
+
+        @* El MudNavMenu automáticamente usará los colores de texto del Drawer definidos en el tema *@
+        <MudNavMenu>
             <MudNavLink Href="/libros" Icon="@Icons.Material.Filled.Book">Libros</MudNavLink>
             <MudNavLink Href="ListaAutores" Icon="@Icons.Material.Filled.Person">Autores</MudNavLink>
 
             @if (AuthService.EsEmpleado())
             {
-                <MudNavGroup Title="Sistema Biblioteca" Icon="@Icons.Material.Filled.LocalLibrary" Expanded="false">
+                <MudNavGroup Title="Sistema Biblioteca" Icon="@Icons.Material.Filled.LocalLibrary" Expanded="false" IconColor="Color.Primary">
                     <MudNavLink Href="/GestionBiblioteca" Icon="@Icons.Material.Filled.Dashboard">Panel de Control</MudNavLink>
                     <MudNavLink Href="/Prestamos" Icon="@Icons.Material.Filled.MenuBook">Préstamos</MudNavLink>
                     <MudNavLink Href="/Reservas" Icon="@Icons.Material.Filled.BookmarkBorder">Reservas</MudNavLink>
@@ -47,7 +60,7 @@
                     <MudNavLink Href="/CategoriasGeneros" Icon="@Icons.Material.Filled.Category">Categorías y Géneros</MudNavLink>
                 </MudNavGroup>
 
-                <MudNavGroup Title="Administración" Icon="@Icons.Material.Filled.AdminPanelSettings" Expanded="false">
+                <MudNavGroup Title="Administración" Icon="@Icons.Material.Filled.AdminPanelSettings" Expanded="false" IconColor="Color.Primary">
                     <MudNavLink Href="/registrar" Icon="@Icons.Material.Filled.PersonAdd">Registrar Usuario</MudNavLink>
                     <MudNavLink Href="/usuarios" Icon="@Icons.Material.Filled.People">Ver Usuarios</MudNavLink>
 
@@ -76,9 +89,53 @@
 @code {
     private bool drawerOpen = true;
 
-    protected override void OnInitialized()
+    // Define el tema personalizado aquí
+    private MudTheme CustomTheme = new MudTheme
+    {
+        PaletteLight = new PaletteLight
+        {
+            // Navbar: Azul Intenso (Primary)
+            Primary = "#42A5F5", // Indigo 500
+            AppbarBackground = "#42A5F5",
+
+            // Drawer: Fondo Blanco Brillante o muy claro
+            DrawerBackground = "#FFFFFF",
+            DrawerText = "#3F51B5", // Texto del Drawer en color Primario
+
+            // Color de acento para hover/selección (opcional)
+            Secondary = "#FF9800", // Verde
+
+            // Texto principal y fondo general
+            Background = "#FAFAFA",
+            Surface = "#FFFFFF",
+            TextPrimary = "rgba(0,0,0,0.87)",
+        },
+        PaletteDark = new PaletteDark
+        {
+            // Navbar
+            Primary = "#42A5F5", // Indigo 500
+            AppbarBackground = "#42A5F5",
+
+            // Drawer: Un gris oscuro que contraste bien
+            DrawerBackground = "#212121", // Grey 900
+            DrawerText = "#E0E0E0", // Gris claro para el texto
+
+            // Color de acento para hover/selección
+            Secondary = "#8BC34A", // Verde Lima
+
+            // Texto principal y fondo general
+            Background = "#121212",
+            Surface = "#212121",
+            TextPrimary = "rgba(255,255,255,0.87)",
+        }
+    };
+
+    protected override async Task OnInitializedAsync()
+
     {
         AuthService.OnCambioAutenticacion += StateHasChanged;
+        ThemeService.OnThemeChanged += StateHasChanged;
+        await ThemeService.InitializeTheme();
     }
 
     private void ToggleDrawer()
@@ -95,5 +152,6 @@
     public void Dispose()
     {
         AuthService.OnCambioAutenticacion -= StateHasChanged;
+        ThemeService.OnThemeChanged -= StateHasChanged;
     }
 }

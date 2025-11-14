@@ -14,5 +14,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddMudServices();
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
 
+// NUEVO: Servicio de Tema
+builder.Services.AddScoped<IThemeService, ThemeService>();
 
 await builder.Build().RunAsync();

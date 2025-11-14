@@ -1,4 +1,5 @@
 ﻿using BlazorCTH.Server.Modelo;
+using BlazorCTH.Server.Services;
 using BlazorCTH.Shared.DTOS;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,10 +12,12 @@ namespace BlazorCTH.Server.Controllers
     public class PrestamoController : ControllerBase
     {
         private readonly Contexto _db;
+        private readonly IEmailService _emailService;
 
-        public PrestamoController(Contexto db)
+        public PrestamoController(Contexto db, IEmailService emailService)
         {
             _db = db;
+            _emailService = emailService;
         }
 
         // Obtener configuración de la biblioteca
@@ -97,6 +100,17 @@ namespace BlazorCTH.Server.Controllers
                 inventario.CopiasEnPrestamo++;
 
                 await _db.SaveChangesAsync();
+                try
+                {
+                    // La llamada al servicio de email ya existe para la notificación de préstamo
+                    var libroPrestado = await _db.Libros.FindAsync(dto.IdLibro);
+                    await _emailService.EnviarNotificacionPrestamo(usuario.Email, usuario.NombreUsuario, prestamo, libroPrestado);
+                }
+                catch (Exception ex)
+                {
+                    // Corregir el mensaje de error para que sea más específico
+                    Console.WriteLine($"Error al enviar email de confirmación de préstamo: {ex.Message}");
+                }
 
                 // Devolver DTO
                 var libro = await _db.Libros.FindAsync(dto.IdLibro);
@@ -113,6 +127,7 @@ namespace BlazorCTH.Server.Controllers
                     Estado = prestamo.Estado.ToString(),
                     DiasRestantes = (prestamo.FechaDevolucionEsperada - DateTime.Now).Days
                 };
+
 
                 return Ok(prestamoDto);
             }
@@ -298,7 +313,7 @@ namespace BlazorCTH.Server.Controllers
                     // Calcular multa en tiempo real si está atrasado
                     decimal? multaActual = p.MontoMulta;
                     if ((p.Estado == EstadoPrestamo.Activo || p.Estado == EstadoPrestamo.Renovado || p.Estado == EstadoPrestamo.Atrasado) && // <-- Añadir Renovado y Atrasado
-    DateTime.Now > p.FechaDevolucionEsperada)
+                    DateTime.Now > p.FechaDevolucionEsperada)
                     {
                         multaActual = await CalcularMulta(p.FechaDevolucionEsperada);
                         if (p.MontoMulta != multaActual)
@@ -467,9 +482,30 @@ namespace BlazorCTH.Server.Controllers
 
                 foreach (var prestamo in prestamosActivos)
                 {
-                    prestamo.Estado = EstadoPrestamo.Atrasado;
-                    // IMPORTANTE: Calcular y GUARDAR la multa
-                    prestamo.MontoMulta = await CalcularMulta(prestamo.FechaDevolucionEsperada);
+                    prestamo.Estado = EstadoPrestamo.Atrasado; // 
+                    prestamo.MontoMulta = await CalcularMulta(prestamo.FechaDevolucionEsperada); // [cite: 1554]
+
+                    // NUEVO: Enviar notificación de atraso
+                    try
+                    {
+                        var usuario = await _db.Usuarios.FindAsync(prestamo.IdUsuario);
+                        var libro = await _db.Libros.FindAsync(prestamo.IdLibro);
+                        if (usuario != null && libro != null && prestamo.MontoMulta > 0)
+                        {
+                            var diasAtraso = (int)Math.Ceiling((DateTime.Now - prestamo.FechaDevolucionEsperada).TotalDays);
+                            await _emailService.EnviarNotificacionAtraso(
+                                usuario.Email,
+                                usuario.NombreUsuario,
+                                libro.Nombre,
+                                diasAtraso,
+                                prestamo.MontoMulta.Value
+                            );
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error al enviar email de atraso a {prestamo.IdUsuario}: {ex.Message}");
+                    }
                 }
 
                 await _db.SaveChangesAsync();
@@ -485,6 +521,14 @@ namespace BlazorCTH.Server.Controllers
         // Método auxiliar para procesar cola de reservas
         private async Task ProcesarColaReservas(int idLibro)
         {
+            var inventario = await _db.InventarioLibros.FirstOrDefaultAsync(i => i.IdLibro == idLibro);
+
+            // CRÍTICO: Si no hay inventario registrado o no hay copias disponibles para asignar, salir.
+            if (inventario == null || inventario.CopiasDisponibles <= 0)
+            {
+                return;
+            }
+
             var reservasPendientes = await _db.Reservas
                 .Where(r => r.IdLibro == idLibro && r.Estado == EstadoReserva.EnCola)
                 .OrderBy(r => r.PosicionCola)
@@ -493,18 +537,44 @@ namespace BlazorCTH.Server.Controllers
             if (reservasPendientes.Any())
             {
                 var primeraReserva = reservasPendientes.First();
-                primeraReserva.Estado = EstadoReserva.Disponible;
-
                 var config = await ObtenerConfiguracion();
-                primeraReserva.FechaExpiracion = DateTime.Now.AddDays(config.DiasValidezReserva);
 
-                // Actualizar posiciones de la cola
+                // 1. ACTUALIZAR ESTADO DE LA RESERVA
+                primeraReserva.Estado = EstadoReserva.Disponible;
+                primeraReserva.FechaExpiracion = DateTime.Now.AddDays(config.DiasValidezReserva);
+                primeraReserva.PosicionCola = 0; // Se sale de la cola activa
+
+                // 2. ACTUALIZAR INVENTARIO (Soluciona el error de "CopiasReservadas <= 0")
+                inventario.CopiasReservadas++;
+                inventario.CopiasDisponibles--;
+
+                // 3. Actualizar posiciones de la cola restante
                 foreach (var reserva in reservasPendientes.Skip(1))
                 {
                     reserva.PosicionCola--;
                 }
 
-                await _db.SaveChangesAsync();
+                await _db.SaveChangesAsync(); // Guarda cambios de Reserva e Inventario
+
+                // NUEVO: Enviar Notificación de Reserva Disponible
+                try
+                {
+                    var usuario = await _db.Usuarios.FindAsync(primeraReserva.IdUsuario);
+                    var libro = await _db.Libros.FindAsync(idLibro);
+                    if (usuario != null && libro != null)
+                    {
+                        await _emailService.EnviarNotificacionReservaDisponible(
+                            usuario.Email,
+                            usuario.NombreUsuario,
+                            libro.Nombre,
+                            primeraReserva.FechaExpiracion
+                        );
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error al enviar email de reserva disponible (Devolución): {ex.Message}");
+                }
             }
         }
     }

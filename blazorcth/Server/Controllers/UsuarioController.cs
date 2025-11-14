@@ -1,4 +1,5 @@
 ﻿using BlazorCTH.Server.Modelo;
+using BlazorCTH.Server.Services;
 using BlazorCTH.Shared.DTOS;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,11 +14,13 @@ namespace BlazorCTH.Server.Controllers
     {
         private readonly Contexto _db;
         private readonly IPasswordHashService _passwordService;
+        private readonly IEmailService _emailService;
 
-        public UsuarioController(Contexto db, IPasswordHashService passwordService)
+        public UsuarioController(Contexto db, IPasswordHashService passwordService, IEmailService emailService)
         {
             _db = db;
             _passwordService = passwordService;
+            _emailService = emailService;
         }
 
         [HttpPost("Registrar")]
@@ -53,6 +56,17 @@ namespace BlazorCTH.Server.Controllers
 
                 _db.Usuarios.Add(nuevoUsuario);
                 await _db.SaveChangesAsync();
+
+                // NUEVO: Enviar email de bienvenida
+                try
+                {
+                    await _emailService.EnviarCorreoBienvenida(nuevoUsuario.Email, nuevoUsuario.NombreUsuario);
+                }
+                catch (Exception emailEx)
+                {
+                    // Log pero no fallar el registro si el email falla
+                    Console.WriteLine($"Error al enviar email de bienvenida: {emailEx.Message}");
+                }
 
                 var usuarioDTO = new Usuario_DTO
                 {
@@ -148,8 +162,8 @@ namespace BlazorCTH.Server.Controllers
                     .Select(u => new Usuario_DTO
                     {
                         Id = u.Id,
-                        Nombre= u.Nombre,
-                        Apellido= u.Apellido,
+                        Nombre = u.Nombre,
+                        Apellido = u.Apellido,
                         NombreUsuario = u.NombreUsuario,
                         Email = u.Email,
                         Rol = u.Rol,
@@ -165,6 +179,7 @@ namespace BlazorCTH.Server.Controllers
                 return StatusCode(500, $"Error al obtener usuarios: {ex.Message}");
             }
         }
+
         [HttpGet("GetUsuario/{id}")]
         public async Task<ActionResult<Usuario_DTO>> GetUsuario(int id)
         {
@@ -197,7 +212,7 @@ namespace BlazorCTH.Server.Controllers
                 return StatusCode(500, $"Error al obtener usuario: {ex.Message}");
             }
         }
-        //Cambiar el estado Activo/Inactivo de un usuario
+
         [HttpPut("ToggleEstado/{id}")]
         public async Task<ActionResult> ToggleEstado(int id)
         {
@@ -209,13 +224,11 @@ namespace BlazorCTH.Server.Controllers
                     return NotFound("Usuario no encontrado.");
                 }
 
-                // Cambia el estado al valor opuesto
                 usuario.Activo = !usuario.Activo;
 
                 _db.Usuarios.Update(usuario);
                 await _db.SaveChangesAsync();
 
-               
                 return Ok(usuario.Activo);
             }
             catch (Exception ex)
@@ -224,15 +237,13 @@ namespace BlazorCTH.Server.Controllers
             }
         }
 
-        // Obtener usuarios por rol
         [HttpGet("GetUsuariosPorRol/{rol}")]
         public async Task<ActionResult<List<Usuario_DTO>>> GetUsuariosPorRol(string rol)
         {
             try
             {
-                // Normaliza el rol para la búsqueda, haciendo la comparación insensible a mayúsculas/minúsculas
                 var usuarios = await _db.Usuarios
-                    .Where(u => u.Rol.ToLower() == rol.ToLower()) // Filtra por el Rol
+                    .Where(u => u.Rol.ToLower() == rol.ToLower())
                     .Select(u => new Usuario_DTO
                     {
                         Id = u.Id,
@@ -253,7 +264,6 @@ namespace BlazorCTH.Server.Controllers
                 return StatusCode(500, $"Error al obtener usuarios por rol: {ex.Message}");
             }
         }
-        
 
         [HttpDelete("Borrar/{id}")]
         public async Task<ActionResult> BorrarUsuario(int id)
