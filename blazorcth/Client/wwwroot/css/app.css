@@ -101,3 +101,94 @@ a, .btn-link {
     .loading-progress-text:after {
         content: var(--blazor-load-percentage-text, "Loading");
     }
+/* 1. Definición del modo "Solo Iconos con Hover" */
+.cth-drawer-hover {
+    transition: width 0.3s ease !important;
+}
+
+    .cth-drawer-hover:hover {
+        width: 200px !important; /* Ancho expandido al pasar el mouse */
+    }
+
+    /* 2. Centrado y Solo Iconos (Estado estrecho) */
+
+    /* Estilo para todos los enlaces en el MudNavMenu estrecho */
+    .cth-drawer-hover .mud-nav-link,
+    .cth-drawer-hover .mud-navgroup-toggle {
+        width: 100%;
+        /* Centra el icono en el ancho de 60px */
+        justify-content: center;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        min-height: 48px;
+    }
+
+    /* Ocultar el texto por defecto en el estado estrecho */
+    .cth-drawer-hover .mud-nav-link-text {
+        display: none;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        white-space: nowrap;
+    }
+
+    /* Ocultar el indicador de expansión del MudNavGroup en modo estrecho */
+    .cth-drawer-hover .mud-navgroup-toggle::after {
+        display: none;
+    }
+
+    /* 3. Expansión (Estado Hover) */
+
+    /* Al hacer hover en el drawer, se muestran los textos y se alinean a la izquierda */
+    .cth-drawer-hover:hover .mud-nav-link {
+        /* Alinea el texto del enlace a la izquierda al expandirse */
+        justify-content: flex-start;
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+    }
+
+    .cth-drawer-hover:hover .mud-nav-link-text {
+        /* Muestra el texto cuando el drawer se expande */
+        display: inline;
+        opacity: 1;
+    }
+
+    /* Muestra el indicador de expansión de MudNavGroup al hacer hover */
+    .cth-drawer-hover:hover .mud-navgroup-toggle::after {
+        display: inline-block;
+    }
+
+/* 4. Tooltip para iconos (Expansión de texto al pasar el mouse sobre el icono estrecho) */
+
+.cth-nav-menu-icons .mud-nav-link {
+    position: relative;
+    overflow: visible; /* Necesario para que el pseudo-elemento salga del límite */
+}
+
+    /* Pseudo-elemento que actúa como Tooltip con el texto del MudNavLink/MudNavGroup Title */
+    .cth-nav-menu-icons .mud-nav-link:not(.mud-navgroup-toggle)::after {
+        /* Usamos el título del enlace para el contenido del tooltip (debes añadir Title="Mi Enlace" al MudNavLink) */
+        content: attr(title);
+        position: absolute;
+        left: 70px; /* Aparece justo a la derecha del drawer de 60px */
+        top: 50%;
+        transform: translateY(-50%);
+        background-color: var(--mud-palette-dark); /* Color oscuro para contraste */
+        color: white;
+        padding: 4px 8px;
+        border-radius: 4px;
+        z-index: 1000;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s;
+        width: max-content;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+
+    .cth-nav-menu-icons .mud-nav-link:not(.mud-navgroup-toggle):hover::after {
+        opacity: 1; /* Muestra el tooltip al pasar el mouse sobre el enlace */
+    }
+
+/* Ocultar el tooltip cuando el drawer está expandido */
+.cth-drawer-hover:hover .mud-nav-link::after {
+    display: none !important;
+}

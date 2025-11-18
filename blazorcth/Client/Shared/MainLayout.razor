@@ -12,8 +12,9 @@
 <MudSnackbarProvider />
 <MudLayout>
     <MudAppBar Elevation="1" Color="Color.Primary">
+        @* El botón de menú se mantiene, pero en este diseño de "siempre visible/solo iconos", podría cerrarlo o mantenerlo como un toggle de ancho completo vs icono-solo. Lo dejaremos como un simple toggle de cierre. *@
         <MudIconButton Icon="@Icons.Material.Filled.Menu" Edge="Edge.Start" OnClick="@ToggleDrawer" Color="Color.Inherit" />
-        <MudText Typo="Typo.h5" Class="ml-3">Biblioteca CTH</MudText>
+        <MudText Typo="Typo.h5" Class="ml-3">SB CTH</MudText>
         <MudSpacer />
 
         <MudIconButton Icon="@(ThemeService.IsDarkMode? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)"
@@ -38,45 +39,60 @@
         }
     </MudAppBar>
 
-    @* Cambio importante: Usamos CustomTheme.Palette.DrawerBackground. 
-       Ya no necesitamos pasar el color en línea si usamos el tema.
-       Si quieres mantener el estilo en línea para una transición más rápida, el código sería: *@
+    @* ✔️ Drawer más estrecho (60px)
+        ✔️ Centrado Vertical (d-flex flex-column justify-content-center)
+        ✔️ Tooltip / expansión al pasar el mouse (Clase CSS cth-drawer-hover) *@
     <MudDrawer @bind-Open="@drawerOpen"
                ClipMode="DrawerClipMode.Always"
-               Elevation="2">
+               Elevation="2"
+               Width="60px"
+               Class="cth-drawer-hover d-flex flex-column justify-content-center"
+               Style="@($"background-color: { (ThemeService.IsDarkMode ? CustomTheme.PaletteDark.DrawerBackground : CustomTheme.PaletteLight.DrawerBackground) }; transition: width 0.3s ease;")">
 
-        @* El MudNavMenu automáticamente usará los colores de texto del Drawer definidos en el tema *@
-        <MudNavMenu>
-            <MudNavLink Href="/libros" Icon="@Icons.Material.Filled.Book">Libros</MudNavLink>
-            <MudNavLink Href="ListaAutores" Icon="@Icons.Material.Filled.Person">Autores</MudNavLink>
+        @* Contenedor para la navegación (el centrado vertical se aplica al drawer completo) *@
+        <div class="cth-nav-menu-container flex-grow-1 d-flex flex-column justify-content-start">
 
-            @if (AuthService.EsEmpleado())
-            {
-                <MudNavGroup Title="Sistema Biblioteca" Icon="@Icons.Material.Filled.LocalLibrary" Expanded="false" IconColor="Color.Primary">
-                    <MudNavLink Href="/GestionBiblioteca" Icon="@Icons.Material.Filled.Dashboard">Panel de Control</MudNavLink>
-                    <MudNavLink Href="/Prestamos" Icon="@Icons.Material.Filled.MenuBook">Préstamos</MudNavLink>
-                    <MudNavLink Href="/Reservas" Icon="@Icons.Material.Filled.BookmarkBorder">Reservas</MudNavLink>
-                    <MudNavLink Href="/Inventario" Icon="@Icons.Material.Filled.Inventory">Inventario</MudNavLink>
-                    <MudNavLink Href="/CategoriasGeneros" Icon="@Icons.Material.Filled.Category">Categorías y Géneros</MudNavLink>
-                </MudNavGroup>
+            @* ✔️ Solo iconos visibles por defecto (Controlado por CSS) *@
+            <MudNavMenu Class="cth-nav-menu-icons">
 
-                <MudNavGroup Title="Administración" Icon="@Icons.Material.Filled.AdminPanelSettings" Expanded="false" IconColor="Color.Primary">
-                    <MudNavLink Href="/registrar" Icon="@Icons.Material.Filled.PersonAdd">Registrar Usuario</MudNavLink>
-                    <MudNavLink Href="/usuarios" Icon="@Icons.Material.Filled.People">Ver Usuarios</MudNavLink>
+                @if (AuthService.EsEmpleado())
+                {
+                    @* ✔️ Submenús que aparecen solo al hacer hover:
+                        - Usamos la expansión del drawer al hacer hover para revelar el título del grupo y los sub-enlaces.
+                        - `Expanded="false"` para que el grupo esté cerrado por defecto. *@
+                    <MudNavGroup Title="Sistema Biblioteca" Icon="@Icons.Material.Filled.LocalLibrary" Expanded="false" IconColor="Color.Primary">
+                        <MudNavLink Href="/GestionBiblioteca" Icon="@Icons.Material.Filled.Dashboard" Title="Panel de Control">Panel de Control</MudNavLink>
+                        <MudNavLink Href="/Prestamos" Icon="@Icons.Material.Filled.MenuBook" Title="Préstamos">Préstamos</MudNavLink>
+                        <MudNavLink Href="/Reservas" Icon="@Icons.Material.Filled.BookmarkBorder" Title="Reservas">Reservas</MudNavLink>
+                        <MudNavLink Href="/Inventario" Icon="@Icons.Material.Filled.Inventory" Title="Inventario">Inventario</MudNavLink>
+                        <MudNavLink Href="/CategoriasGeneros" Icon="@Icons.Material.Filled.Category" Title="Categorías y Géneros">Categorías y Géneros</MudNavLink>
+                    </MudNavGroup>
+                }
 
-                    @if (AuthService.EsAdmin())
-                    {
-                        <MudNavLink Href="/ImportExport" Icon="@Icons.Material.Filled.ImportExport">Importar/Exportar</MudNavLink>
-                    }
-                </MudNavGroup>
-            }
+                <MudNavLink Href="/libros" Icon="@Icons.Material.Filled.Book">Libros</MudNavLink>
+                <MudNavLink Href="ListaAutores" Icon="@Icons.Material.Filled.Person">Autores</MudNavLink>
 
-            @if (!AuthService.EstaAutenticado)
-            {
-                <MudNavLink Href="/login" Icon="@Icons.Material.Filled.Login">Iniciar Sesión</MudNavLink>
-                <MudNavLink Href="/registrar" Icon="@Icons.Material.Filled.AppRegistration">Registrarse</MudNavLink>
-            }
-        </MudNavMenu>
+                @if (AuthService.EsEmpleado())
+                {
+                    <MudNavGroup Title="Administración" Icon="@Icons.Material.Filled.AdminPanelSettings" Expanded="false" IconColor="Color.Primary">
+                        <MudNavLink Href="/registrar" Icon="@Icons.Material.Filled.PersonAdd" Title="Registrar Usuario">Registrar Usuario</MudNavLink>
+                        <MudNavLink Href="/usuarios" Icon="@Icons.Material.Filled.People" Title="Ver Usuarios">Ver Usuarios</MudNavLink>
+
+                        @if (AuthService.EsAdmin())
+                        {
+                            <MudNavLink Href="/ImportExport" Icon="@Icons.Material.Filled.ImportExport" Title="Importar/Exportar">Importar/Exportar</MudNavLink>
+                        }
+                    </MudNavGroup>
+                }
+
+                @if (!AuthService.EstaAutenticado)
+                {
+                    <MudNavLink Href="/login" Icon="@Icons.Material.Filled.Login" Title="Iniciar Sesión">Iniciar Sesión</MudNavLink>
+                    <MudNavLink Href="/registrar" Icon="@Icons.Material.Filled.AppRegistration" Title="Registrarse">Registrarse</MudNavLink>
+                }
+
+            </MudNavMenu>
+        </div>
     </MudDrawer>
 
     <MudMainContent>
@@ -87,6 +103,7 @@
 </MudLayout>
 
 @code {
+    // Lo iniciamos en true para que el drawer esté visible en modo estrecho.
     private bool drawerOpen = true;
 
     // Define el tema personalizado aquí
@@ -94,36 +111,22 @@
     {
         PaletteLight = new PaletteLight
         {
-            // Navbar: Azul Intenso (Primary)
-            Primary = "#42A5F5", // Indigo 500
+            Primary = "#42A5F5",
             AppbarBackground = "#42A5F5",
-
-            // Drawer: Fondo Blanco Brillante o muy claro
             DrawerBackground = "#FFFFFF",
-            DrawerText = "#3F51B5", // Texto del Drawer en color Primario
-
-            // Color de acento para hover/selección (opcional)
-            Secondary = "#FF9800", // Verde
-
-            // Texto principal y fondo general
+            DrawerText = "#3F51B5",
+            Secondary = "#FF9800",
             Background = "#FAFAFA",
             Surface = "#FFFFFF",
             TextPrimary = "rgba(0,0,0,0.87)",
         },
         PaletteDark = new PaletteDark
         {
-            // Navbar
-            Primary = "#42A5F5", // Indigo 500
+            Primary = "#42A5F5",
             AppbarBackground = "#42A5F5",
-
-            // Drawer: Un gris oscuro que contraste bien
-            DrawerBackground = "#212121", // Grey 900
-            DrawerText = "#E0E0E0", // Gris claro para el texto
-
-            // Color de acento para hover/selección
-            Secondary = "#8BC34A", // Verde Lima
-
-            // Texto principal y fondo general
+            DrawerBackground = "#212121",
+            DrawerText = "#E0E0E0",
+            Secondary = "#8BC34A",
             Background = "#121212",
             Surface = "#212121",
             TextPrimary = "rgba(255,255,255,0.87)",
@@ -131,7 +134,6 @@
     };
 
     protected override async Task OnInitializedAsync()
-
     {
         AuthService.OnCambioAutenticacion += StateHasChanged;
         ThemeService.OnThemeChanged += StateHasChanged;
@@ -140,6 +142,7 @@
 
     private void ToggleDrawer()
     {
+        // En este modo, ToggleDrawer puede ser usado para cerrar/abrir completamente el sidebar si se desea.
         drawerOpen = !drawerOpen;
     }
 
