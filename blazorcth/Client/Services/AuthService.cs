@@ -1,5 +1,6 @@
 ﻿using BlazorCTH.Shared.DTOS;
 using System.Net.Http.Json;
+using System.Net.Http.Headers;
 
 namespace BlazorCTH.Client.Services
 {
@@ -21,6 +22,7 @@ namespace BlazorCTH.Client.Services
     {
         private readonly HttpClient _http;
         private Usuario_DTO _usuarioActual;
+        private string _token;
 
         public Usuario_DTO UsuarioActual => _usuarioActual;
         public bool EstaAutenticado => _usuarioActual != null;
@@ -37,15 +39,31 @@ namespace BlazorCTH.Client.Services
             try
             {
                 var response = await _http.PostAsJsonAsync("api/usuario/Login", loginDTO);
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    var text = await response.Content.ReadAsStringAsync();
+                    var message = string.IsNullOrWhiteSpace(text) ? $"Error: {response.StatusCode}" : text;
+                    return new LoginResponse_DTO { Success = false, Message = message };
+                }
+
                 var resultado = await response.Content.ReadFromJsonAsync<LoginResponse_DTO>();
 
-                if (resultado.Success)
+                if (resultado != null && resultado.Success)
                 {
                     _usuarioActual = resultado.Usuario;
+                    _token = resultado.Token;
+
+                    // Adjuntar token a HttpClient para llamadas futuras
+                    if (!string.IsNullOrEmpty(_token))
+                    {
+                        _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _token);
+                    }
+
                     NotificarCambioAutenticacion();
                 }
 
-                return resultado;
+                return resultado ?? new LoginResponse_DTO { Success = false, Message = "Respuesta inválida del servidor" };
             }
             catch (Exception ex)
             {
@@ -62,15 +80,24 @@ namespace BlazorCTH.Client.Services
             try
             {
                 var response = await _http.PostAsJsonAsync("api/usuario/Registrar", registroDTO);
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    var text = await response.Content.ReadAsStringAsync();
+                    var message = string.IsNullOrWhiteSpace(text) ? $"Error: {response.StatusCode}" : text;
+                    return new LoginResponse_DTO { Success = false, Message = message };
+                }
+
                 var resultado = await response.Content.ReadFromJsonAsync<LoginResponse_DTO>();
 
-                if (resultado.Success)
+                if (resultado != null && resultado.Success)
                 {
                     _usuarioActual = resultado.Usuario;
+                    // Si el registro devuelve token en el futuro, se puede setear aquí
                     NotificarCambioAutenticacion();
                 }
 
-                return resultado;
+                return resultado ?? new LoginResponse_DTO { Success = false, Message = "Respuesta inválida del servidor" };
             }
             catch (Exception ex)
             {
@@ -85,6 +112,8 @@ namespace BlazorCTH.Client.Services
         public Task Logout()
         {
             _usuarioActual = null;
+            _token = null;
+            _http.DefaultRequestHeaders.Authorization = null;
             NotificarCambioAutenticacion();
             return Task.CompletedTask;
         }

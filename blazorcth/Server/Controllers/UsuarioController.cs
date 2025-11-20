@@ -5,25 +5,43 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using server.DAL;
 using server.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Configuration;
+using Microsoft.AspNetCore.RateLimiting;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace BlazorCTH.Server.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize] // Por defecto todas las acciones requieren autenticación
     public class UsuarioController : ControllerBase
     {
         private readonly Contexto _db;
         private readonly IPasswordHashService _passwordService;
         private readonly IEmailService _emailService;
+        private readonly IConfiguration _config;
+        private readonly IMemoryCache _cache;
 
-        public UsuarioController(Contexto db, IPasswordHashService passwordService, IEmailService emailService)
+        // Configuración de seguridad para login
+        private const int MaxFailedAttempts = 5;
+        private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(5);
+
+        public UsuarioController(Contexto db, IPasswordHashService passwordService, IEmailService emailService, IConfiguration config, IMemoryCache cache)
         {
             _db = db;
-            _passwordService = passwordService;
+            _passwordService = passwordService;                 
             _emailService = emailService;
+            _config = config;
+            _cache = cache;
         }
 
         [HttpPost("Registrar")]
+        [AllowAnonymous]
         public async Task<ActionResult<LoginResponse_DTO>> Registrar(RegistrarUsuario_DTO dto)
         {
             try
@@ -98,31 +116,60 @@ namespace BlazorCTH.Server.Controllers
         }
 
         [HttpPost("Login")]
-        public async Task<ActionResult<LoginResponse_DTO>> Login(LoginUsuario_DTO dto)
+        [AllowAnonymous]
+        public async Task<IActionResult> Login(LoginUsuario_DTO dto)
         {
             try
             {
+                if (dto == null || string.IsNullOrWhiteSpace(dto.NombreUsuario))
+                {
+                    return BadRequest(new LoginResponse_DTO { Success = false, Message = "El nombre de usuario es requerido." });
+                }
+
+                var usernameKey = dto.NombreUsuario.Trim().ToLowerInvariant();
+                var attemptsKey = $"login_attempts:{usernameKey}";
+                var lockoutKey = $"login_lockout:{usernameKey}";
+
+                // Verificar bloqueo por usuario
+                if (_cache.TryGetValue<DateTimeOffset>(lockoutKey, out var lockoutEnd) && lockoutEnd > DateTimeOffset.UtcNow)
+                {
+                    var minutesLeft = Math.Ceiling((lockoutEnd - DateTimeOffset.UtcNow).TotalMinutes);
+                    return StatusCode(429, $"Cuenta bloqueada temporalmente. Intenta nuevamente en {minutesLeft} minutos.");
+                }
+
                 var usuario = await _db.Usuarios
                     .FirstOrDefaultAsync(u => u.NombreUsuario == dto.NombreUsuario && u.Activo);
 
-                if (usuario == null)
+                // Si usuario no existe o contraseña incorrecta
+                if (usuario == null || !_passwordService.VerifyPassword(dto.Password, usuario?.PasswordHash))
                 {
-                    return Unauthorized(new LoginResponse_DTO
-                    {
-                        Success = false,
-                        Message = "Usuario o contraseña incorrectos"
-                    });
-                }
+                    var attempts = _cache.Get<int?>(attemptsKey) ?? 0;
+                    attempts++;
 
-                // Verificar contraseña
-                if (!_passwordService.VerifyPassword(dto.Password, usuario.PasswordHash))
-                {
-                    return Unauthorized(new LoginResponse_DTO
+                    _cache.Set(attemptsKey, attempts, new MemoryCacheEntryOptions
                     {
-                        Success = false,
-                        Message = "Usuario o contraseña incorrectos"
+                        AbsoluteExpirationRelativeToNow = LockoutDuration
                     });
+
+                    if (attempts >= MaxFailedAttempts)
+                    {
+                        var newLockoutEnd = DateTimeOffset.UtcNow.Add(LockoutDuration);
+                        _cache.Set(lockoutKey, newLockoutEnd, new MemoryCacheEntryOptions
+                        {
+                            AbsoluteExpiration = newLockoutEnd
+                        });
+
+                        _cache.Remove(attemptsKey);
+
+                        return StatusCode(429, $"Demasiados intentos. La cuenta está bloqueada por {LockoutDuration.TotalMinutes} minutos.");
+                    }
+
+                    var remaining = MaxFailedAttempts - attempts;
+
+                    return StatusCode(401, $"Usuario o contraseña incorrectos. Te quedan {remaining} intentos.");
                 }
+                _cache.Remove(attemptsKey);
+                _cache.Remove(lockoutKey);
 
                 var usuarioDTO = new Usuario_DTO
                 {
@@ -136,20 +183,44 @@ namespace BlazorCTH.Server.Controllers
                     Activo = usuario.Activo
                 };
 
+                var jwtKey = _config["Jwt:Key"];
+                if (string.IsNullOrWhiteSpace(jwtKey))
+                    return StatusCode(500, "Configuración Jwt:Key ausente en el servidor.");
+
+                var keyBytes = Encoding.UTF8.GetBytes(jwtKey);
+                if (keyBytes.Length < 32)
+                    return StatusCode(500, "Jwt:Key demasiado corta.");
+
+                var key = new SymmetricSecurityKey(keyBytes);
+                var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+                var claims = new List<Claim>
+        {
+            new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
+            new Claim(ClaimTypes.Name, usuario.NombreUsuario),
+            new Claim(ClaimTypes.Role, usuario.Rol ?? string.Empty)
+        };
+
+                var token = new JwtSecurityToken(
+                    issuer: _config["Jwt:Issuer"],
+                    audience: _config["Jwt:Audience"],
+                    claims: claims,
+                    expires: DateTime.UtcNow.AddHours(8),
+                    signingCredentials: creds
+                );
+
+                var tokenString = new JwtSecurityTokenHandler().WriteToken(token);
                 return Ok(new LoginResponse_DTO
                 {
                     Success = true,
                     Message = "Login exitoso",
-                    Usuario = usuarioDTO
+                    Usuario = usuarioDTO,
+                    Token = tokenString
                 });
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new LoginResponse_DTO
-                {
-                    Success = false,
-                    Message = $"Error al iniciar sesión: {ex.Message}"
-                });
+                return StatusCode(500, $"Error al iniciar sesión: {ex.Message}");
             }
         }
 
