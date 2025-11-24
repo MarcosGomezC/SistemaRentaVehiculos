@@ -1,41 +1,45 @@
-﻿using BlazorCTH.Server.Modelo;
-using BlazorCTH.Shared.DTOS;
-using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using server.DAL;
+using BlazorCTH.Shared.DTOS;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using BlazorCTH.Server.Modelo;
 
-
-using System.Runtime.CompilerServices;
-
-namespace BlazorCTH.Server.Controllers
+namespace server.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
     public class AutorController : ControllerBase
     {
         private readonly Contexto _db;
-        public AutorController(Contexto db)
-        {
-            _db = db;
-        }
+        public AutorController(Contexto db) => _db = db;
 
         [HttpGet("GetAutores")]
-        public async Task<ActionResult> GetAutores()
+        public async Task<ActionResult<List<Autor_DTO>>> GetAutores()
         {
-            List<Autor_DTO> autors = await _db.Autors.Select(l =>
-               new Autor_DTO
-               {
-                   Id = l.Id,
-                   Nombre = l.Nombre,
-                   UrlBiografia = l.UrlBiografia
-               }
-               ).ToListAsync();
-            if (!autors.Any())
+            try
             {
-                return BadRequest("No hay Autores");
+                var autores = await _db.Autors
+                    .Select(a => new Autor_DTO
+                    {
+                        Id = a.Id,
+                        Nombre = a.Nombre,
+                        UrlBiografia = a.UrlBiografia
+                    })
+                    .ToListAsync();
+
+                // Siempre devolver 200 OK con la lista (vacía si no hay autores)
+                return Ok(autores ?? new List<Autor_DTO>());
             }
-            return Ok(autors);
+            catch (System.Exception ex)
+            {
+                // Loguea el error en servidor; devuelve 500 al cliente
+                System.Console.Error.WriteLine(ex);
+                return StatusCode(500, "Error interno al obtener autores.");
+            }
         }
 
         [HttpGet("GetAutorLibros/{idAutor}")]

@@ -29,7 +29,7 @@ namespace BlazorCTH.Server.Controllers
 
         // Configuración de seguridad para login
         private const int MaxFailedAttempts = 5;
-        private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(5);
+        private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(1);
 
         public UsuarioController(Contexto db, IPasswordHashService passwordService, IEmailService emailService, IConfiguration config, IMemoryCache cache)
         {

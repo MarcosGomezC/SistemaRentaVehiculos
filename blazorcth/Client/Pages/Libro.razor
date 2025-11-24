@@ -187,10 +187,19 @@
 
     private async Task CargarTodosLosLibros()
     {
-        libros = await Http.GetFromJsonAsync<List<Libro_DTO>>("api/libro/GetLibros");
-        _paginaActual = 1;
+        var resp = await Http.GetAsync("api/libro/GetLibros");
+        if (!resp.IsSuccessStatusCode)
+        {
+            var text = await resp.Content.ReadAsStringAsync();
+            // mostrar error en UI: text (p. ej. "No hay Libros")
+        }
+        else
+        {
+            libros = await resp.Content.ReadFromJsonAsync<List<Libro_DTO>>();
+            _paginaActual = 1;
 
-        buscar = "";
+            buscar = "";
+        }
     }
 
     private IEnumerable<Libro_DTO> LibrosPaginados
@@ -293,7 +302,19 @@
 
     public async Task GetAutores()
     {
-        autor = await Http.GetFromJsonAsync<List<Autor_DTO>>("api/autor/GetAutores");
+        var resp = await Http.GetAsync("api/autor/GetAutores");
+        var text = await resp.Content.ReadAsStringAsync();
+        if (!resp.IsSuccessStatusCode)
+        {
+            // Log/mostrar el texto de error devuelto por el servidor
+            Console.Error.WriteLine($"GetAutores failed: {resp.StatusCode} - {text}");
+            // Mostrar en UI si quieres
+            autor = new List<Autor_DTO>();
+            //ErrorMensaje = $"No se pudieron cargar autores: {(int)resp.StatusCode} - {text}";
+            return;
+        }
+
+        autor = await resp.Content.ReadFromJsonAsync<List<Autor_DTO>>() ?? new List<Autor_DTO>();
     }
 
     public async Task Delete(int Id)

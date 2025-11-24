@@ -4,7 +4,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using server.DAL;
-
+using System.Linq;
+using System.Threading.Tasks;
+using System.Collections.Generic;
 
 namespace server.Controllers
 {
@@ -18,10 +20,9 @@ namespace server.Controllers
             _db = db;
         }
 
-        [HttpGet("GetLibros")]
-        public async Task<ActionResult> GetLibros()
+        private IQueryable<Libro_DTO> LibrosQuery()
         {
-            List<Libro_DTO> libros = await _db.Libros
+            return _db.Libros
                 .Where(l => !string.IsNullOrWhiteSpace(l.UrlPortada))
                 .Select(l => new Libro_DTO
                 {
@@ -31,8 +32,6 @@ namespace server.Controllers
                     NombreAutor = _db.Autors.Where(a => a.Id == l.IdAutor).Select(a => a.Nombre).FirstOrDefault(),
                     UrlPortada = l.UrlPortada,
                     Descripcion = l.Descripcion,
-
-                    // Información de inventario - CÁLCULO CORRECTO
                     CopiasDisponibles = _db.InventarioLibros
                         .Where(i => i.IdLibro == l.Id)
                         .Select(i => i.CopiasTotales - i.CopiasEnPrestamo - i.CopiasReservadas)
@@ -43,49 +42,34 @@ namespace server.Controllers
                         .FirstOrDefault(),
                     PersonasEnCola = _db.Reservas
                         .Count(r => r.IdLibro == l.Id && r.Estado == BlazorCTH.Server.Modelo.EstadoReserva.EnCola)
-                })
-                .ToListAsync();
+                });
+        }
 
-            if (!libros.Any())
-            {
-                return BadRequest("No hay Libros");
-            }
+        [HttpGet("GetLibros")]
+        public async Task<ActionResult> GetLibros()
+        {
+            List<Libro_DTO> libros = await LibrosQuery().ToListAsync();
+            // Siempre devolver 200 con la lista (vacía si no hay libros)
             return Ok(libros);
         }
 
         [HttpGet("GetLibro/{idLibro}")]
         public async Task<ActionResult> GetLibro(int idLibro)
         {
-            Libro_DTO libro = await _db.Libros
-                .Where(l => !string.IsNullOrWhiteSpace(l.UrlPortada) && l.Id == idLibro)
-                .Select(l => new Libro_DTO
-                {
-                    Id = l.Id,
-                    Nombre = l.Nombre,
-                    IdAutor = l.IdAutor,
-                    NombreAutor = _db.Autors.Where(a => a.Id == l.IdAutor).Select(a => a.Nombre).FirstOrDefault(),
-                    UrlPortada = l.UrlPortada,
-                    Descripcion = l.Descripcion,
-
-                    // Información de inventario
-                    CopiasDisponibles = _db.InventarioLibros
-                        .Where(i => i.IdLibro == l.Id)
-                        .Select(i => i.CopiasDisponibles)
-                        .FirstOrDefault(),
-                    EstaDisponible = _db.InventarioLibros
-                        .Where(i => i.IdLibro == l.Id)
-                        .Select(i => i.CopiasDisponibles > 0)
-                        .FirstOrDefault(),
-                    PersonasEnCola = _db.Reservas
-                        .Count(r => r.IdLibro == l.Id && r.Estado == BlazorCTH.Server.Modelo.EstadoReserva.EnCola)
-                })
-                .FirstOrDefaultAsync();
-
-            if (libro == null || libro.Id == 0)
+            try
             {
-                return BadRequest("No hay Libros");
+                   Libro_DTO libro = await LibrosQuery()
+                    .Where(l => l.Id == idLibro)
+                    .FirstOrDefaultAsync();
+
+                if (libro == null) return NotFound("Libro no encontrado");
+
+                return Ok(libro);
             }
-            return Ok(libro);
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Error al obtener Libro: {ex.Message}");
+            }
         }
 
         [HttpPost("CrearLibros")]
@@ -105,7 +89,7 @@ namespace server.Controllers
         }
 
         [HttpDelete("Borrar/{Id}")]
-        public async Task<ActionResult<List<Libro>>> BorrarLibro(int id)
+        public async Task<ActionResult<List<Libro_DTO>>> BorrarLibro(int id)
         {
             var libro = await _db.Libros.FirstOrDefaultAsync(l => l.Id == id);
             if (libro == null)
@@ -114,7 +98,9 @@ namespace server.Controllers
             }
             _db.Libros.Remove(libro);
             await _db.SaveChangesAsync();
-            return Ok(await GetLibros());
+            // Devolver la lista actualizada con la misma proyección
+            var libros = await LibrosQuery().ToListAsync();
+            return Ok(libros);
         }
 
         [HttpPut("Actualizar/{Id}")]
@@ -148,8 +134,6 @@ namespace server.Controllers
                                     NombreAutor = _db.Autors.Where(au => au.Id == l.IdAutor).Select(au => au.Nombre).FirstOrDefault(),
                                     UrlPortada = l.UrlPortada,
                                     Descripcion = l.Descripcion,
-
-                                    // Información de inventario
                                     CopiasDisponibles = _db.InventarioLibros
                                         .Where(i => i.IdLibro == l.Id)
                                         .Select(i => i.CopiasDisponibles)
